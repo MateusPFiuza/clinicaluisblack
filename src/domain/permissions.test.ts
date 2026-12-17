@@ -14,6 +14,9 @@ it('pesquisador não lê pacientes identificados', () => {
 it('administrador sem acesso clínico por padrão', () => {
   expect(can('admin', 'read', 'assessments')).toBe(false);
   expect(can('admin', 'write', 'customProtocols')).toBe(true);
+  expect(can('admin', 'write', 'patients')).toBe(true);
+  expect(can('admin', 'delete', 'patients')).toBe(false);
+  expect(can('admin', 'write', 'classifications')).toBe(false);
 });
 it('fonoaudiólogo registra avaliações e não altera configurações', () => {
   expect(can('fono', 'write', 'assessments')).toBe(true);

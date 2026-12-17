@@ -2,12 +2,13 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Camera, Save, Trash2 } from 'lucide-react';
 import { store, useRecord } from '@/data/store';
+import { can } from '@/domain/permissions';
 import { useProfessionals } from '@/data/hooks';
 import type { Patient } from '@/domain/types';
 import { DEMAND_LABEL, PURPOSES, SINGER_PROFILES, STATUS_LABEL, VOCAL_PROFILES, VOICE_USE_LABEL } from '@/domain/labels';
-import { ageFrom, cpfValid, todayISO } from '@/lib/format';
+import { ageFrom, cpfValid, maskCpf, maskPhone, todayISO } from '@/lib/format';
 import { readFileAsDataURL } from '@/lib/export';
-import { Avatar, Card, CardHeader, ChipSelect, ClassificationBadge, Field, Input, Notice, PageHeader, Select, TextArea, useConfirm, useToast } from '@/components/ui';
+import { Avatar, Card, CardHeader, ChipSelect, Choice, ClassificationBadge, Field, Input, Notice, PageHeader, Select, TextArea, useConfirm, useToast } from '@/components/ui';
 
 const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 
@@ -42,8 +43,8 @@ export default function PatientFormPage() {
     if (!validate()) return toast('Revise os campos destacados.', 'error');
     try {
       const rec = await store.save('patients', { ...p, fullName: p.fullName!.trim() } as Patient);
-      if (!existing) {
-        // registro inicial da classificação "não classificada" para o histórico
+      if (!existing && can(store.user?.role, 'write', 'classifications')) {
+        // registro inicial da classificação "não classificada" para o histórico (só perfis clínicos)
         await store.save('classifications', { patientId: rec.id, classification: 'nao_classificada', date: todayISO(), professionalId: store.user?.id, justification: 'Cadastro inicial' }, { silent: true });
       }
       toast(existing ? 'Dados atualizados.' : 'Paciente cadastrado.');
@@ -91,10 +92,10 @@ export default function PatientFormPage() {
               <Field label="Nome completo" required className="sm:col-span-2" hint={errors.fullName}><Input value={p.fullName ?? ''} onChange={(e) => set('fullName', e.target.value)} aria-invalid={!!errors.fullName} /></Field>
               <Field label="Nome social"><Input value={p.socialName ?? ''} onChange={(e) => set('socialName', e.target.value)} /></Field>
               <Field label="Data de nascimento" hint={errors.birthDate ?? (age !== null ? `${age} anos` : undefined)}><Input type="date" value={p.birthDate ?? ''} onChange={(e) => set('birthDate', e.target.value)} /></Field>
-              <Field label="Sexo" info="Registre apenas quando clinicamente pertinente."><Select value={p.sex ?? ''} onChange={(e) => set('sex', e.target.value)} placeholder="Não informado" options={['Feminino', 'Masculino', 'Intersexo', 'Prefere não informar']} /></Field>
+              <Field group label="Sexo" info="Registre apenas quando clinicamente pertinente." className="sm:col-span-2"><Choice ariaLabel="Sexo" value={p.sex ?? ''} onChange={(v) => set('sex', v)} options={['Feminino', 'Masculino', 'Intersexo', 'Prefere não informar']} /></Field>
               <Field label="Gênero"><Input value={p.gender ?? ''} onChange={(e) => set('gender', e.target.value)} placeholder="Quando pertinente" /></Field>
               <Field label="Pronomes"><Input value={p.pronouns ?? ''} onChange={(e) => set('pronouns', e.target.value)} placeholder="Ex.: ela/dela" /></Field>
-              <Field label="CPF" hint={errors.cpf ?? 'Somente quando necessário (ex.: emissão de documentos).'}><Input value={p.cpf ?? ''} onChange={(e) => set('cpf', e.target.value)} inputMode="numeric" /></Field>
+              <Field label="CPF" hint={errors.cpf ?? 'Somente quando necessário (ex.: emissão de documentos).'}><Input value={p.cpf ?? ''} onChange={(e) => set('cpf', maskCpf(e.target.value))} inputMode="numeric" placeholder="000.000.000-00" aria-invalid={!!errors.cpf} /></Field>
               <Field label="Escolaridade"><Select value={p.education ?? ''} onChange={(e) => set('education', e.target.value)} placeholder="Não informada" options={['Fundamental', 'Médio', 'Superior', 'Pós-graduação']} /></Field>
               <Field label="Profissão"><Input value={p.profession ?? ''} onChange={(e) => set('profession', e.target.value)} /></Field>
             </div>
@@ -103,8 +104,10 @@ export default function PatientFormPage() {
 
         <Section title="Contato">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="Telefone"><Input value={p.phone ?? ''} onChange={(e) => set('phone', e.target.value)} inputMode="tel" /></Field>
-            <Field label="WhatsApp"><Input value={p.whatsapp ?? ''} onChange={(e) => set('whatsapp', e.target.value)} inputMode="tel" /></Field>
+            <Field label="Telefone"><Input value={p.phone ?? ''} onChange={(e) => set('phone', maskPhone(e.target.value))} inputMode="tel" placeholder="(11) 91234-5678" /></Field>
+            <Field label="WhatsApp" hint={p.phone && p.whatsapp !== p.phone ? <button type="button" className="text-gold hover:underline" onClick={() => set('whatsapp', p.phone)}>Usar o mesmo número do telefone</button> : undefined}>
+              <Input value={p.whatsapp ?? ''} onChange={(e) => set('whatsapp', maskPhone(e.target.value))} inputMode="tel" placeholder="(11) 91234-5678" />
+            </Field>
             <Field label="E-mail" hint={errors.email}><Input type="email" value={p.email ?? ''} onChange={(e) => set('email', e.target.value)} /></Field>
             <Field label="Cidade"><Input value={p.city ?? ''} onChange={(e) => set('city', e.target.value)} /></Field>
             <Field label="Estado"><Select value={p.state ?? ''} onChange={(e) => set('state', e.target.value)} placeholder="—" options={UFS} /></Field>
@@ -120,8 +123,8 @@ export default function PatientFormPage() {
             <Field label="Origem do encaminhamento"><Input value={p.referralSource ?? ''} onChange={(e) => set('referralSource', e.target.value)} /></Field>
             <Field label="Próximo retorno"><Input type="date" value={p.nextReturn ?? ''} onChange={(e) => set('nextReturn', e.target.value)} /></Field>
             <Field label="Situação do acompanhamento"><Select value={p.status} onChange={(e) => set('status', e.target.value as any)} options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))} /></Field>
-            <Field label="Demanda vocal"><Select value={p.vocalDemand ?? ''} onChange={(e) => set('vocalDemand', e.target.value as any)} placeholder="Não informada" options={Object.entries(DEMAND_LABEL).map(([value, label]) => ({ value, label }))} /></Field>
-            <Field label="Uso vocal principal"><Select value={p.voiceUse ?? ''} onChange={(e) => set('voiceUse', e.target.value as any)} placeholder="Não informado" options={Object.entries(VOICE_USE_LABEL).map(([value, label]) => ({ value, label }))} /></Field>
+            <Field group label="Demanda vocal" className="sm:col-span-2"><Choice ariaLabel="Demanda vocal" value={p.vocalDemand ?? ''} onChange={(v) => set('vocalDemand', (v || undefined) as any)} options={Object.keys(DEMAND_LABEL)} short={DEMAND_LABEL} /></Field>
+            <Field group label="Uso vocal principal" className="sm:col-span-2"><Choice ariaLabel="Uso vocal principal" value={p.voiceUse ?? ''} onChange={(v) => set('voiceUse', (v || undefined) as any)} options={Object.keys(VOICE_USE_LABEL)} short={VOICE_USE_LABEL} /></Field>
             <div>
               <div className="label">Classificação vocal atual</div>
               <ClassificationBadge value={p.classification} />
@@ -146,9 +149,10 @@ export default function PatientFormPage() {
           </div>
         </Section>
 
-        <div className="flex justify-end gap-2 pb-8">
+        <div className="sticky bottom-0 z-20 -mx-2 flex items-center justify-end gap-2 border-t border-line bg-bg/90 px-2 py-3 backdrop-blur">
+          {Object.keys(errors).length > 0 && <span className="mr-auto text-xs text-patho">Revise {Object.keys(errors).length} campo(s) destacado(s).</span>}
           <button className="btn-outline" onClick={() => nav(-1)}>Cancelar</button>
-          <button className="btn-primary" onClick={save}><Save className="h-4 w-4" />Salvar</button>
+          <button className="btn-primary" onClick={save}><Save className="h-4 w-4" />{existing ? 'Salvar alterações' : 'Cadastrar paciente'}</button>
         </div>
       </div>
     </div>

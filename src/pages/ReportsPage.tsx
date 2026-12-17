@@ -52,7 +52,7 @@ export default function ReportsPage() {
         <div className="grid gap-3 p-5 md:grid-cols-3">
           <Field label="Paciente"><Select value={pid} onChange={(e) => { setPid(e.target.value); setAid(''); setCid(''); }} placeholder="Selecione" options={patients.map((p) => ({ value: p.id, label: p.fullName }))} /></Field>
           <Field label="Modelo"><Select value={template} onChange={(e) => setTemplate(e.target.value as ReportTemplate)} options={Object.entries(REPORT_TEMPLATE_LABEL).map(([value, label]) => ({ value, label }))} /></Field>
-          <Field label="Linguagem"><Segmented value={audience} onChange={setAudience} options={[{ value: 'tecnica', label: 'Técnica' }, { value: 'paciente', label: 'Para o paciente' }]} /></Field>
+          <Field group label="Linguagem"><Segmented value={audience} onChange={setAudience} options={[{ value: 'tecnica', label: 'Técnica' }, { value: 'paciente', label: 'Para o paciente' }]} /></Field>
           <Field label={needsCompare ? 'Avaliação atual' : 'Avaliação de origem'}><Select value={aid} onChange={(e) => setAid(e.target.value)} placeholder={pid ? 'Sem avaliação vinculada' : 'Selecione o paciente'} options={pa.map((a) => ({ value: a.id, label: `${fmtDate(a.date)} · ${ASSESSMENT_TYPE_LABEL[a.type]}` }))} /></Field>
           {needsCompare && <Field label="Avaliação de referência"><Select value={cid} onChange={(e) => setCid(e.target.value)} placeholder="Selecione" options={pa.filter((a) => a.id !== aid).map((a) => ({ value: a.id, label: `${fmtDate(a.date)} · ${ASSESSMENT_TYPE_LABEL[a.type]}` }))} /></Field>}
           <div className="flex items-end"><button className="btn-primary" disabled={!pid} onClick={create}><FileText className="h-4 w-4" />Gerar rascunho</button></div>

@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Activity, CalendarClock, ClipboardCheck, FileText, LineChart, Search, UserPlus, Users } from 'lucide-react';
+import { Activity, CalendarClock, FileText, LineChart, UserPlus, Users } from 'lucide-react';
 import { useCollection, useCurrentUser } from '@/data/store';
 import { DEMAND_LABEL, VOICE_USE_LABEL, ASSESSMENT_TYPE_LABEL, ASSESSMENT_STATUS_LABEL } from '@/domain/labels';
 import { AGE_BANDS, ageBand, ageFrom, fmtDate, todayISO } from '@/lib/format';
 import { Card, CardHeader, ClassificationBadge, PageHeader, StatCard, Empty, Avatar } from '@/components/ui';
 import { ChartBox, Donut, SimpleBar, SimpleLine } from '@/components/charts';
-import { canSee } from '@/domain/permissions';
+import { can, canSee } from '@/domain/permissions';
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
@@ -78,20 +78,21 @@ export default function DashboardPage() {
       <PageHeader eyebrow={`Hoje, ${fmtDate(today)}`} title={`Olá, ${user?.name.split(' ')[0] === 'Dra.' || user?.name.split(' ')[0] === 'Dr.' ? user?.name.split(' ').slice(0, 2).join(' ') : user?.name.split(' ')[0]}`}
         subtitle="Visão consolidada da atividade clínica, calculada a partir dos registros cadastrados."
         actions={clinical ? <>
-          <button className="btn-primary" onClick={() => nav('/avaliacoes/nova')}><ClipboardCheck className="h-4 w-4" />Iniciar avaliação</button>
-          <button className="btn-outline" onClick={() => nav('/pacientes/novo')}><UserPlus className="h-4 w-4" />Cadastrar paciente</button>
           <button className="btn-outline" onClick={() => nav('/avaliacoes/nova?tipo=reavaliacao')}><Activity className="h-4 w-4" />Reavaliação</button>
-          <button className="btn-outline" onClick={() => document.getElementById('global-search')?.focus()}><Search className="h-4 w-4" />Prontuário</button>
           <button className="btn-outline" onClick={() => nav('/relatorios')}><FileText className="h-4 w-4" />Gerar relatório</button>
-        </> : null} />
+        </> : can(user?.role, 'write', 'patients') ? <button className="btn-primary" onClick={() => nav('/pacientes/novo')}><UserPlus className="h-4 w-4" />Cadastrar paciente</button> : null} />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
+      <SectionLabel>Pacientes</SectionLabel>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <StatCard label="Pacientes cadastrados" value={k.total} onClick={() => go('')} icon={<Users className="h-4 w-4" />} />
         <StatCard label="Voz saudável" value={k.healthy} tone="healthy" onClick={() => go('cls=saudavel')} />
         <StatCard label="Voz patológica" value={k.patho} tone="patho" onClick={() => go('cls=patologica')} />
         <StatCard label="Não classificados" value={k.uncls} tone="pending" onClick={() => go('cls=nao_classificada')} />
         <StatCard label="Em acompanhamento" value={k.follow} onClick={() => go('status=acompanhamento')} hint="Acompanhamento e terapia" />
         <StatCard label="Com alta" value={k.discharged} tone="healthy" onClick={() => go('status=alta')} />
+      </div>
+      <SectionLabel>{clinical ? 'Avaliações e agenda' : 'Agenda'}</SectionLabel>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {clinical && <>
           <StatCard label="Avaliações realizadas" value={k.aTotal} onClick={() => nav('/avaliacoes')} />
           <StatCard label="Em andamento" value={k.aOpen} tone="pending" onClick={() => nav('/avaliacoes?status=abertas')} />
@@ -105,12 +106,12 @@ export default function DashboardPage() {
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         <ChartBox title="Classificação vocal atual" empty={!k.total}>
           <Donut data={[{ name: 'Saudável', key: 'saudavel', value: k.healthy }, { name: 'Patológica', key: 'patologica', value: k.patho }, { name: 'Não classificada', key: 'nao_classificada', value: k.uncls }]}
-            colors={['rgb(var(--healthy))', 'rgb(var(--patho))', 'rgb(var(--pending))']} onClick={(key) => go(`cls=${key}`)} />
+            colors={['rgb(var(--healthy))', 'rgb(var(--patho))', 'rgb(var(--pending))']} onClick={(key) => go(`cls=${key}`)} centerLabel="pacientes" />
         </ChartBox>
         {clinical && <div className="lg:col-span-2"><ChartBox title="Avaliações realizadas por mês" empty={!assessments.length}><SimpleBar data={charts.months} /></ChartBox></div>}
         <ChartBox title="Faixa etária" empty={!k.total}><SimpleBar data={charts.ages} color="rgb(var(--gold))" /></ChartBox>
         <ChartBox title="Demanda vocal" empty={!k.total}><SimpleBar data={charts.demand} color="rgb(var(--copper))" /></ChartBox>
-        <ChartBox title="Voz falada e voz cantada" empty={!k.total}><Donut data={charts.use} /></ChartBox>
+        <ChartBox title="Voz falada e voz cantada" empty={!k.total}><Donut data={charts.use} centerLabel="pacientes" /></ChartBox>
         <ChartBox title="Profissões" empty={!k.total} height={260}><SimpleBar data={charts.prof} horizontal onClick={(n) => go(`prof=${encodeURIComponent(n)}`)} /></ChartBox>
         {clinical && <ChartBox title="Tipo de alteração vocal registrada" empty={!charts.alteration.length} height={260}><SimpleBar data={charts.alteration} horizontal color="rgb(var(--patho))" /></ChartBox>}
         <ChartBox title="Evolução do número de pacientes" empty={!k.total} height={260}><SimpleLine data={charts.growth} lines={[{ key: 'Pacientes', name: 'Pacientes' }]} /></ChartBox>
@@ -162,4 +163,8 @@ export default function DashboardPage() {
       </div>
     </div>
   );
+}
+
+function SectionLabel({ children }: { children: string }) {
+  return <div className="mb-2 mt-5 text-[11px] font-medium uppercase tracking-[0.14em] text-muted first:mt-0">{children}</div>;
 }

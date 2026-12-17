@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, Label, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 export const CHART_COLORS = ['rgb(var(--brand))', 'rgb(var(--gold))', 'rgb(var(--copper))', '#6E8B7A', '#8C7A5B', '#4F6470', '#B7AFA0', '#7C5A4B'];
 const axis = { fontSize: 11, fill: 'rgb(var(--muted))' };
@@ -31,13 +31,20 @@ export function SimpleBar({ data, color = 'rgb(var(--brand))', horizontal, onCli
   );
 }
 
-export function Donut({ data, colors, onClick }: { data: { name: string; value: number; key?: string }[]; colors?: string[]; onClick?: (key: string) => void }) {
+export function Donut({ data, colors, onClick, centerLabel }: { data: { name: string; value: number; key?: string }[]; colors?: string[]; onClick?: (key: string) => void; centerLabel?: string }) {
+  const total = data.reduce((s, d) => s + d.value, 0);
   return (
     <ResponsiveContainer>
       <PieChart>
         <Pie data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="85%" paddingAngle={2} stroke="none"
           onClick={(d: any) => onClick?.(d.key ?? d.name)} cursor={onClick ? 'pointer' : undefined}>
           {data.map((_, i) => <Cell key={i} fill={(colors ?? CHART_COLORS)[i % (colors ?? CHART_COLORS).length]} />)}
+          <Label position="center" content={({ viewBox }: any) => viewBox ? (
+            <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="central">
+              <tspan x={viewBox.cx} dy="-0.4em" style={{ fontSize: 26, fontWeight: 600, fill: 'rgb(var(--ink))' }}>{total}</tspan>
+              <tspan x={viewBox.cx} dy="1.5em" style={{ fontSize: 11, fill: 'rgb(var(--muted))' }}>{centerLabel ?? 'total'}</tspan>
+            </text>
+          ) : null} />
         </Pie>
         <Tooltip {...tooltipStyle} />
         <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />

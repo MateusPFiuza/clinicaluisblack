@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { ChevronDown, Mic } from 'lucide-react';
 import type { Assessment, Patient } from '@/domain/types';
-import { ChipSelect, Field, Input, Modal, Select, TextArea } from '@/components/ui';
+import { ChipSelect, Choice, Field, Input, Modal, TextArea } from '@/components/ui';
 import { AudioRecorder } from '@/components/audio/AudioRecorder';
 
 export interface ModProps {
@@ -39,8 +39,8 @@ export function binder(obj: any, onChange: (o: any) => void, ro: boolean) {
       </Field>
     ),
     select: (key: string, label: string, options: string[], className?: string) => (
-      <Field label={label} className={className} key={key}>
-        <Select disabled={ro} value={v[key] ?? ''} onChange={(e) => onChange({ ...v, [key]: e.target.value })} placeholder="— sem registro —" options={options} />
+      <Field group label={label} className={className} key={key}>
+        <Choice disabled={ro} ariaLabel={label} value={v[key] ?? ''} onChange={(x) => onChange({ ...v, [key]: x })} options={options} />
       </Field>
     ),
     chips: (key: string, label: string, options: string[], single?: boolean) => (

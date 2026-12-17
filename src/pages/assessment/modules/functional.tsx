@@ -1,7 +1,7 @@
 import { attemptsStats, szRatio } from '@/domain/scoring';
 import { fmtNum } from '@/lib/format';
 import { Stopwatch, GradeSelect } from '@/components/clinical/inputs';
-import { ChipSelect, Field, Input, NumberInput, Segmented, Select } from '@/components/ui';
+import { ChipSelect, Choice, Field, Input, NumberInput, Segmented, Select } from '@/components/ui';
 import { useState } from 'react';
 import { binder, Group, RecordButton, type ModProps } from './common';
 
@@ -26,7 +26,7 @@ export function Respiratoria({ a, patient, d, set, ro }: ModProps) {
   return (
     <div className="space-y-4">
       <Group title="Padrão respiratório">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
           {b.select('tipo', 'Tipo respiratório', ['Costodiafragmático', 'Médio/misto', 'Superior/clavicular', 'Inferior/abdominal', 'Não avaliado'])}
           {b.select('modo', 'Modo respiratório', ['Nasal', 'Oral', 'Oronasal', 'Não avaliado'])}
           {b.select('cpfa', 'Coordenação pneumofonoarticulatória', ['Adequada', 'Alterada discretamente', 'Alterada moderadamente', 'Alterada intensamente', 'Não avaliado'])}
@@ -100,21 +100,27 @@ export function Musculoesqueletica({ d, set, ro }: ModProps) {
     <div className="space-y-4">
       <div className="rounded-xl border border-gold/40 bg-gold/5 px-4 py-2 text-xs">Avaliação clínica complementar institucional do PIAV-LB. Não constitui instrumento psicométrico validado.</div>
       <Group title="Estruturas e funções">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="text-xs text-muted"><tr><th className="py-1 text-left">Item</th><th className="text-left">Achado</th><th className="text-left">Lateralidade</th><th className="text-left">Observações</th></tr></thead>
-            <tbody>
-              {MSK.map(([k, lat]) => (
-                <tr key={k} className="border-t border-line/60">
-                  <td className="py-1.5 pr-2">{k}</td>
-                  <td className="w-56 pr-2"><fieldset disabled={ro}><GradeSelect value={items[k]?.grade} onChange={(v) => upd(k, { grade: v })} /></fieldset></td>
-                  <td className="w-40 pr-2">{lat ? <select disabled={ro} className="input py-1.5 text-xs" value={items[k]?.side ?? ''} onChange={(e) => upd(k, { side: e.target.value })}><option value="">—</option>{['Bilateral', 'Direita', 'Esquerda', 'Bilateral, maior à direita', 'Bilateral, maior à esquerda'].map((o) => <option key={o}>{o}</option>)}</select> : <span className="text-xs text-muted">—</span>}</td>
-                  <td><input disabled={ro} className="input py-1.5 text-xs" value={items[k]?.notes ?? ''} onChange={(e) => upd(k, { notes: e.target.value })} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="divide-y divide-line/60">
+          {MSK.map(([k, lat]) => {
+            const it = items[k] ?? {};
+            const altered = !!it.grade && !['Ausência de alteração', 'Não avaliado', 'Não se aplica'].includes(it.grade);
+            return (
+              <div key={k} className="grid gap-2 py-2.5 lg:grid-cols-[170px_minmax(0,1fr)_170px] lg:items-center">
+                <div className="text-sm font-medium">{k}</div>
+                <div className="space-y-1.5">
+                  <GradeSelect value={it.grade} onChange={(v) => upd(k, { grade: v })} disabled={ro} />
+                  {lat && altered && (
+                    <Choice compact ariaLabel={`Lateralidade: ${k}`} disabled={ro} value={it.side} onChange={(v) => upd(k, { side: v })}
+                      options={['Bilateral', 'Direita', 'Esquerda', 'Bilateral, maior à direita', 'Bilateral, maior à esquerda']}
+                      short={{ 'Bilateral, maior à direita': 'Bilateral > D', 'Bilateral, maior à esquerda': 'Bilateral > E' }} />
+                  )}
+                </div>
+                <input disabled={ro} className="input py-1.5 text-xs" placeholder="Observação" value={it.notes ?? ''} onChange={(e) => upd(k, { notes: e.target.value })} aria-label={`Observação: ${k}`} />
+              </div>
+            );
+          })}
         </div>
+        <p className="mt-2 text-[11px] text-muted">A lateralidade aparece quando o achado indica alteração. Clique de novo numa opção para desmarcar.</p>
       </Group>
       <Group title="Observações detalhadas">
         {binder(d, set, ro).text('notes', 'Observações', { area: true })}

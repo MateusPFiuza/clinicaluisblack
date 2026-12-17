@@ -152,7 +152,7 @@ export default function PatientsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-surface2 text-left text-xs text-muted">
-                  <tr>{['Paciente', 'Idade', 'Profissão', 'Perfil vocal', 'Classificação', 'Situação', 'Última avaliação', 'Próximo retorno', 'Aval.', ''].map((h) => <th key={h} className="whitespace-nowrap px-4 py-3 font-medium">{h}</th>)}</tr>
+                  <tr>{['Paciente', 'Perfil vocal', 'Classificação', 'Situação', 'Última avaliação', 'Próximo retorno', 'Aval.', ''].map((h) => <th key={h} className="whitespace-nowrap px-4 py-3 font-medium">{h}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {list.map((p) => <Row key={p.id} p={p} st={stats.get(p.id)} today={today} clinical={clinical} />)}
@@ -186,13 +186,14 @@ function Row({ p, st, today, clinical }: { p: Patient; st?: { n: number; last?: 
   const nav = useNavigate();
   return (
     <tr className="cursor-pointer hover:bg-ink/[0.03]" onClick={() => nav(`/pacientes/${p.id}`)}>
-      <td className="px-4 py-3">
+      <td className="min-w-[240px] px-4 py-3">
         <div className="flex items-center gap-3"><Avatar name={p.fullName} photo={p.photo} size={34} />
-          <div className="min-w-0"><div className="font-medium">{p.socialName || p.fullName}</div>{p.socialName && <div className="text-xs text-muted">{p.fullName}</div>}</div></div>
+          <div className="min-w-0">
+            <div className="whitespace-nowrap font-medium">{p.socialName || p.fullName}</div>
+            <div className="whitespace-nowrap text-xs text-muted">{[ageFrom(p.birthDate) != null ? `${ageFrom(p.birthDate)} anos` : null, p.profession, p.socialName ? `registro: ${p.fullName}` : null].filter(Boolean).join(' · ') || '—'}</div>
+          </div></div>
       </td>
-      <td className="px-4 py-3 tabular-nums">{ageFrom(p.birthDate) ?? '—'}</td>
-      <td className="px-4 py-3">{p.profession || '—'}</td>
-      <td className="max-w-[180px] truncate px-4 py-3 text-xs">{p.vocalProfiles.join(', ') || '—'}</td>
+      <td className="max-w-[180px] truncate px-4 py-3 text-xs text-muted" title={p.vocalProfiles.join(', ')}>{p.vocalProfiles.join(', ') || '—'}</td>
       <td className="px-4 py-3"><ClassificationBadge value={p.classification} /></td>
       <td className="px-4 py-3"><StatusBadge value={p.status} /></td>
       <td className="whitespace-nowrap px-4 py-3">{fmtDate(st?.last)}</td>

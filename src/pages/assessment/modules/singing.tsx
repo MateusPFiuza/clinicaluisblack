@@ -5,10 +5,11 @@ import { vocalRange } from '@/domain/derive';
 import { fmtDate, fmtNum } from '@/lib/format';
 import { NoteInput } from '@/components/clinical/inputs';
 import { Piano, type PianoMode } from '@/components/clinical/Piano';
-import { Field, Input, Select } from '@/components/ui';
+import { Choice, Field, Input, Select } from '@/components/ui';
 import { binder, Group, RecordButton, type ModProps } from './common';
 
 const ADEQ = ['Adequado', 'Parcialmente adequado', 'Inadequado', 'Não avaliado', 'Não se aplica'];
+const ADEQ_SHORT = { 'Parcialmente adequado': 'Parcial', 'Não avaliado': 'N/A' };
 const PARAMS = ['Afinação', 'Precisão melódica', 'Estabilidade tonal', 'Emissão dos graves', 'Emissão dos médios', 'Emissão dos agudos', 'Transições entre registros', 'Projeção vocal', 'Controle de intensidade', 'Coordenação respiratória', 'Sustentação vocal', 'Agilidade vocal', 'Legato', 'Staccato', 'Vibrato', 'Articulação no canto', 'Dificuldade articulatória', 'Homogeneidade tímbrica', 'Flexibilidade vocal', 'Resistência vocal', 'Esforço durante o canto', 'Expressividade', 'Adequação estilística', 'Controle dinâmico', 'Precisão rítmica observada', 'Recuperação após uso vocal'];
 const RESOURCES = ['Voz de peito', 'Voz de cabeça', 'Voz mista', 'Falsete', 'Belting', 'Twang', 'Melismas', 'Runs', 'Riffs', 'Drives', 'Distorções vocais', 'Efeitos vocais', 'Pianíssimo', 'Forte', 'Crescendo', 'Decrescendo', 'Messa di voce'];
 const TASKS = ['Escalas ascendentes', 'Escalas descendentes', 'Glissandos', 'Arpejos', 'Sustentação de notas', 'Mudanças de intensidade', 'Transição de registros', 'Vocalizes', 'Trechos de repertório', 'Performance musical completa'];
@@ -71,9 +72,9 @@ export function VozCantada({ a, patient, d, set, ro, a4 }: ModProps) {
       <Group title="Parâmetros gerais" defaultOpen={false}>
         <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
           {PARAMS.map((p) => (
-            <div key={p} className="grid grid-cols-[1fr_190px] items-center gap-2 border-b border-line/60 pb-1.5">
+            <div key={p} className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-1.5">
               <span className="text-sm">{p}</span>
-              <select disabled={ro} className="input py-1.5 text-xs" value={params[p] ?? ''} onChange={(e) => set({ params: { ...params, [p]: e.target.value } })}><option value="">—</option>{ADEQ.map((o) => <option key={o}>{o}</option>)}</select>
+              <Choice compact ariaLabel={p} disabled={ro} value={params[p]} onChange={(v) => set({ params: { ...params, [p]: v } })} options={ADEQ} short={ADEQ_SHORT} />
             </div>
           ))}
         </div>
@@ -91,9 +92,9 @@ export function VozCantada({ a, patient, d, set, ro, a4 }: ModProps) {
                 return (
                   <tr key={r} className="border-t border-line/60">
                     <td className="py-1.5 pr-2">{r}</td>
-                    <td className="w-36 pr-2"><select disabled={ro} className="input py-1 text-xs" value={v.present ?? ''} onChange={(e) => u({ present: e.target.value })}><option value="">—</option>{['Presente', 'Ausente', 'Não avaliado'].map((o) => <option key={o}>{o}</option>)}</select></td>
+                    <td className="w-48 pr-2"><Choice compact ariaLabel={`Presença: ${r}`} disabled={ro} value={v.present} onChange={(x) => u({ present: x })} options={['Presente', 'Ausente', 'Não avaliado']} short={{ 'Não avaliado': 'N/A' }} /></td>
                     <td className="pr-2"><input disabled={ro || v.present !== 'Presente'} className="input py-1 text-xs" value={v.purpose ?? ''} onChange={(e) => u({ purpose: e.target.value })} /></td>
-                    <td className="w-48"><select disabled={ro || v.present !== 'Presente'} className="input py-1 text-xs" value={v.quality ?? ''} onChange={(e) => u({ quality: e.target.value })}><option value="">—</option>{['Eficiente', 'Parcialmente eficiente', 'Com esforço', 'Não avaliado'].map((o) => <option key={o}>{o}</option>)}</select></td>
+                    <td className="w-64">{v.present === 'Presente' ? <Choice compact ariaLabel={`Qualidade: ${r}`} disabled={ro} value={v.quality} onChange={(x) => u({ quality: x })} options={['Eficiente', 'Parcialmente eficiente', 'Com esforço', 'Não avaliado']} short={{ 'Parcialmente eficiente': 'Parcial', 'Não avaliado': 'N/A' }} /> : <span className="text-xs text-muted">—</span>}</td>
                   </tr>
                 );
               })}

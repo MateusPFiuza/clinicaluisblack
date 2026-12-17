@@ -21,7 +21,8 @@ export function can(role: Role | undefined, action: Action, col: CollectionName)
     case 'admin':
       // gestão institucional; acesso clínico somente quando autorizado (não concedido por padrão)
       if (CLINICAL.includes(col)) return false;
-      if (col === 'patients' || col === 'consents') return action === 'read';
+      // cadastro administrativo do paciente (como a secretaria); dados clínicos continuam bloqueados
+      if (col === 'patients' || col === 'consents') return action === 'read' || action === 'write';
       return true;
     case 'secretaria':
       if (col === 'appointments') return true;

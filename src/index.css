@@ -53,7 +53,7 @@ body {
   .btn-ghost { @apply btn text-ink hover:bg-ink/5; }
   .btn-outline { @apply btn border border-line bg-surface text-ink hover:bg-ink/5; }
   .btn-danger { @apply btn bg-patho text-white hover:bg-patho/90; }
-  .chip { @apply inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium; }
+  .chip { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium; }
   .h-title { @apply font-serif text-3xl font-semibold tracking-tight; }
 }
 

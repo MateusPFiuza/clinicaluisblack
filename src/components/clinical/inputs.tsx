@@ -3,17 +3,18 @@ import clsx from 'clsx';
 import { Pause, Play, RotateCcw, Square, Timer } from 'lucide-react';
 import { GRBASI_KEYS, GRBASI_LABEL, grbasiString, type GrbasiKey } from '@/domain/scoring';
 import { midiToFreq, midiToNote, noteToMidi } from '@/domain/music';
-import { Segmented } from '../ui';
+import { Choice, Segmented } from '../ui';
 
 export const GRADES = ['Ausência de alteração', 'Alteração discreta', 'Alteração moderada', 'Alteração intensa', 'Não avaliado', 'Não se aplica'];
 
-export function GradeSelect({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
-  return (
-    <select className={clsx('input py-1.5 text-xs', !value && 'text-muted', value?.startsWith('Não') && 'italic text-muted')} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-      <option value="">— sem registro —</option>
-      {GRADES.map((g) => <option key={g}>{g}</option>)}
-    </select>
-  );
+const GRADE_SHORT: Record<string, string> = {
+  'Ausência de alteração': 'Ausente', 'Alteração discreta': 'Discreta', 'Alteração moderada': 'Moderada',
+  'Alteração intensa': 'Intensa', 'Não avaliado': 'N/A', 'Não se aplica': 'Não se aplica',
+};
+
+/** Gradação em botões compactos; o valor gravado continua sendo o rótulo completo. */
+export function GradeSelect({ value, onChange, disabled }: { value?: string; onChange: (v: string) => void; disabled?: boolean }) {
+  return <Choice compact options={GRADES} short={GRADE_SHORT} value={value} onChange={onChange} disabled={disabled} ariaLabel="Achado" />;
 }
 
 export function GrbasiInput({ values, onChange, readOnly }: { values: Partial<Record<GrbasiKey, any>>; onChange: (v: Partial<Record<GrbasiKey, any>>) => void; readOnly?: boolean }) {
@@ -36,30 +37,56 @@ export function GrbasiInput({ values, onChange, readOnly }: { values: Partial<Re
   );
 }
 
-/** Escala visual analógica 0-100 com posicionamento preciso e entrada numérica. */
+/** Escala visual analógica 0-100: clique ou arraste na linha, setas do teclado ou valor digitado. */
 export function VAS({ value, onChange, label, readOnly }: { value?: number | null; onChange: (v: number | null) => void; label: string; readOnly?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const set = (clientX: number) => {
+  const [hover, setHover] = useState<number | null>(null);
+  const [drag, setDrag] = useState(false);
+  const at = (clientX: number) => {
     const r = ref.current!.getBoundingClientRect();
-    onChange(Math.round(Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100))));
+    return Math.round(Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100)));
   };
+  const has = value != null;
   return (
     <div className="flex items-center gap-3">
-      <div ref={ref} role="slider" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value ?? undefined} tabIndex={readOnly ? -1 : 0}
-        onKeyDown={(e) => { if (readOnly) return; if (e.key === 'ArrowRight') onChange(Math.min(100, (value ?? 0) + 1)); if (e.key === 'ArrowLeft') onChange(Math.max(0, (value ?? 0) - 1)); }}
-        onPointerDown={(e) => { if (readOnly) return; e.currentTarget.setPointerCapture(e.pointerId); set(e.clientX); }}
-        onPointerMove={(e) => { if (!readOnly && e.buttons) set(e.clientX); }}
-        className={clsx('relative h-9 flex-1 touch-none select-none', !readOnly && 'cursor-pointer')}>
-        <div className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded bg-line" />
-        {[0, 25, 50, 75, 100].map((t) => <div key={t} className="absolute top-1/2 h-3 w-px -translate-y-1/2 bg-muted/50" style={{ left: `${t}%` }} />)}
-        <div className="absolute -bottom-1 left-0 text-[9px] text-muted">0</div>
-        <div className="absolute -bottom-1 right-0 text-[9px] text-muted">100</div>
-        <div className="absolute -bottom-1 left-[25%] -translate-x-1/2 text-[9px] text-muted">LE</div>
-        <div className="absolute -bottom-1 left-[50%] -translate-x-1/2 text-[9px] text-muted">MO</div>
-        <div className="absolute -bottom-1 left-[85%] -translate-x-1/2 text-[9px] text-muted">IN</div>
-        {value != null && <div className="absolute top-1/2 h-5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded bg-copper" style={{ left: `${value}%` }} />}
+      <div ref={ref} role="slider" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value ?? undefined}
+        aria-valuetext={has ? `${value} de 100` : 'sem marcação'} tabIndex={readOnly ? -1 : 0}
+        onKeyDown={(e) => {
+          if (readOnly) return;
+          const step = e.shiftKey ? 10 : 1;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); onChange(Math.min(100, (value ?? 0) + step)); }
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); onChange(Math.max(0, (value ?? 0) - step)); }
+          if (e.key === 'Delete' || e.key === 'Backspace') onChange(null);
+        }}
+        onPointerDown={(e) => { if (readOnly) return; e.currentTarget.setPointerCapture(e.pointerId); setDrag(true); onChange(at(e.clientX)); }}
+        onPointerMove={(e) => { if (readOnly) return; const x = at(e.clientX); setHover(x); if (e.buttons) onChange(x); }}
+        onPointerUp={() => setDrag(false)}
+        onPointerLeave={() => setHover(null)}
+        className={clsx('group relative h-11 flex-1 touch-none select-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-gold/40', !readOnly && 'cursor-pointer')}>
+        <div className="absolute inset-x-0 top-[18px] h-2 rounded-full bg-surface2 ring-1 ring-inset ring-line" />
+        {has && <div className="absolute left-0 top-[18px] h-2 rounded-full bg-gradient-to-r from-gold/50 to-copper" style={{ width: `${value}%` }} />}
+        {[0, 25, 50, 75, 100].map((t) => <div key={t} className="absolute top-[15px] h-3.5 w-px -translate-x-1/2 bg-muted/40" style={{ left: `${t}%` }} />)}
+        <div className="pointer-events-none absolute inset-x-0 top-[30px] text-[9px] text-muted">
+          <span className="absolute left-0">0</span>
+          <span className="absolute left-[25%] -translate-x-1/2">LE</span>
+          <span className="absolute left-[50%] -translate-x-1/2">MO</span>
+          <span className="absolute left-[85%] -translate-x-1/2">IN</span>
+          <span className="absolute right-0">100</span>
+        </div>
+        {!has && hover != null && !readOnly && (
+          <div className="pointer-events-none absolute top-[14px] h-4 w-4 -translate-x-1/2 rounded-full border-2 border-copper/50 bg-surface" style={{ left: `${hover}%` }} />
+        )}
+        {!has && hover == null && !readOnly && (
+          <div className="pointer-events-none absolute inset-x-0 -top-0.5 text-center text-[10px] text-muted opacity-0 transition group-hover:opacity-100 group-focus:opacity-100">Clique na linha para marcar</div>
+        )}
+        {has && (
+          <>
+            <div className={clsx('pointer-events-none absolute top-[12px] h-5 w-5 -translate-x-1/2 rounded-full border-2 border-white bg-copper shadow-md transition-transform dark:border-brand', drag && 'scale-110')} style={{ left: `${value}%` }} />
+            <div className={clsx('pointer-events-none absolute -top-2 -translate-x-1/2 rounded bg-brand px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white transition-opacity dark:bg-gold dark:text-brand', drag || hover != null ? 'opacity-100' : 'opacity-0 group-focus:opacity-100')} style={{ left: `${value}%` }}>{value}</div>
+          </>
+        )}
       </div>
-      <input type="number" min={0} max={100} className="input w-20 text-center tabular-nums" value={value ?? ''} disabled={readOnly}
+      <input type="number" min={0} max={100} className="input w-16 px-2 text-center tabular-nums" value={value ?? ''} disabled={readOnly} placeholder="—"
         onChange={(e) => onChange(e.target.value === '' ? null : Math.max(0, Math.min(100, Number(e.target.value))))} aria-label={`${label} (valor)`} />
     </div>
   );

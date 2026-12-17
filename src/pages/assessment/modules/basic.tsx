@@ -4,7 +4,7 @@ import { Download } from 'lucide-react';
 import { store, useCollection } from '@/data/store';
 import { ASSESSMENT_STATUS_LABEL, ASSESSMENT_TYPE_LABEL, SINGER_PROFILES } from '@/domain/labels';
 import { fmtDate } from '@/lib/format';
-import { Notice, useConfirm, useToast } from '@/components/ui';
+import { Choice, Notice, useConfirm, useToast } from '@/components/ui';
 import { binder, FREQ, Group, INTENS, YESNO, type ModProps } from './common';
 
 export function Identificacao({ a, patient, d, set, ro }: ModProps) {
@@ -97,14 +97,12 @@ export function Anamnese({ a, patient, d, set, ro }: ModProps) {
       <Group title="Histórico de saúde" defaultOpen={false}>
         <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
           {HEALTH.map((h) => (
-            <div key={h} className="grid grid-cols-[1fr_120px] items-start gap-2 border-b border-line/60 pb-2">
-              <div>
+            <div key={h} className="flex flex-wrap items-start justify-between gap-2 border-b border-line/60 pb-2">
+              <div className="min-w-[140px] flex-1">
                 <div className="text-sm">{h}</div>
                 {saude[h] === 'Sim' && <input disabled={ro} className="input mt-1 py-1 text-xs" placeholder="Detalhar" value={saude[h + ' (detalhe)'] ?? ''} onChange={(e) => set({ saude: { ...saude, [h + ' (detalhe)']: e.target.value } })} />}
               </div>
-              <select disabled={ro} className="input py-1.5 text-xs" value={saude[h] ?? ''} onChange={(e) => set({ saude: { ...saude, [h]: e.target.value } })}>
-                <option value="">—</option>{YESNO.map((o) => <option key={o}>{o}</option>)}
-              </select>
+              <Choice compact ariaLabel={h} disabled={ro} value={saude[h]} onChange={(v) => set({ saude: { ...saude, [h]: v } })} options={YESNO} short={{ 'Não avaliado': 'N/A' }} />
             </div>
           ))}
           <div className="md:col-span-2">{binder(saude, (v) => set({ saude: v }), ro).text('Medicamentos utilizados', 'Medicamentos utilizados', { area: true })}</div>
@@ -112,7 +110,7 @@ export function Anamnese({ a, patient, d, set, ro }: ModProps) {
       </Group>
 
       <Group title="Hábitos vocais e estilo de vida" defaultOpen={false}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
           {HABITS.map(([k, opts]) => opts
             ? binder(hab, (v) => set({ habitos: v }), ro).select(k, k, opts)
             : binder(hab, (v) => set({ habitos: v }), ro).text(k, k))}
@@ -120,25 +118,27 @@ export function Anamnese({ a, patient, d, set, ro }: ModProps) {
       </Group>
 
       <Group title="Sintomas vocais" subtitle="Frequência, intensidade, duração e contexto" defaultOpen={false}>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="text-left text-xs text-muted"><tr><th className="py-2">Sintoma</th><th>Frequência</th><th>Intensidade</th><th>Duração</th><th>Contexto</th></tr></thead>
-            <tbody className="divide-y divide-line/60">
-              {[...SYMPTOMS, ...(sint.__outros ? [sint.__outros] : [])].map((s) => {
-                const r = sint[s] ?? {};
-                const upd = (k: string, v: string) => set({ sintomas: { ...sint, [s]: { ...r, [k]: v } } });
-                return (
-                  <tr key={s}>
-                    <td className="py-1.5 pr-2">{s}</td>
-                    <td className="pr-2"><select disabled={ro} className="input py-1 text-xs" value={r.freq ?? ''} onChange={(e) => upd('freq', e.target.value)}><option value="">—</option>{FREQ.map((o) => <option key={o}>{o}</option>)}</select></td>
-                    <td className="pr-2"><select disabled={ro || !r.freq || r.freq === 'Nunca' || r.freq === 'Não avaliado'} className="input py-1 text-xs" value={r.int ?? ''} onChange={(e) => upd('int', e.target.value)}><option value="">—</option>{INTENS.map((o) => <option key={o}>{o}</option>)}</select></td>
-                    <td className="pr-2"><input disabled={ro} className="input py-1 text-xs" value={r.dur ?? ''} onChange={(e) => upd('dur', e.target.value)} /></td>
-                    <td><input disabled={ro} className="input py-1 text-xs" value={r.ctx ?? ''} onChange={(e) => upd('ctx', e.target.value)} /></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="divide-y divide-line/60">
+          {[...SYMPTOMS, ...(sint.__outros ? [sint.__outros] : [])].map((s) => {
+            const r = sint[s] ?? {};
+            const upd = (k: string, v: string) => set({ sintomas: { ...sint, [s]: { ...r, [k]: v } } });
+            const present = !!r.freq && !['Nunca', 'Não avaliado'].includes(r.freq);
+            return (
+              <div key={s} className="grid gap-2 py-2.5 lg:grid-cols-[170px_1fr] lg:items-start">
+                <div className="pt-1 text-sm font-medium">{s}</div>
+                <div className="space-y-2">
+                  <Choice compact ariaLabel={`Frequência: ${s}`} disabled={ro} value={r.freq} onChange={(v) => upd('freq', v)} options={FREQ} short={{ 'Não avaliado': 'N/A' }} />
+                  {present && (
+                    <div className="grid gap-2 rounded-lg bg-surface2 p-2 sm:grid-cols-[auto_1fr_1fr] sm:items-center">
+                      <Choice compact ariaLabel={`Intensidade: ${s}`} disabled={ro} value={r.int} onChange={(v) => upd('int', v)} options={INTENS} short={{ 'Não avaliado': 'N/A' }} />
+                      <input disabled={ro} className="input py-1 text-xs" placeholder="Duração" value={r.dur ?? ''} onChange={(e) => upd('dur', e.target.value)} aria-label={`Duração: ${s}`} />
+                      <input disabled={ro} className="input py-1 text-xs" placeholder="Contexto" value={r.ctx ?? ''} onChange={(e) => upd('ctx', e.target.value)} aria-label={`Contexto: ${s}`} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
         <div className="mt-3 max-w-sm">{binder(sint, (v) => set({ sintomas: v }), ro).text('__outros', 'Outros sintomas (nome)')}</div>
       </Group>

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, CheckCircle2, CircleDashed, HelpCircle, Info, ShieldAlert, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, HelpCircle, Info, ShieldAlert, X, XCircle } from 'lucide-react';
 import type { Classification, FollowUpStatus } from '@/domain/types';
 import { CLASSIFICATION_LABEL, STATUS_LABEL } from '@/domain/labels';
 import { initials } from '@/lib/format';
@@ -72,24 +72,26 @@ export function Badge({ children, tone = 'neutral', className }: { children: Rea
 }
 
 export function Avatar({ name, photo, size = 36 }: { name: string; photo?: string; size?: number }) {
-  if (photo) return <img src={photo} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} />;
+  if (photo) return <img src={photo} alt="" className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />;
   return (
-    <div className="grid place-items-center rounded-full bg-brand/90 text-gold font-semibold dark:bg-gold/15" style={{ width: size, height: size, fontSize: size * 0.36 }}>
+    <div className="grid shrink-0 place-items-center rounded-full bg-brand/90 text-gold font-semibold dark:bg-gold/15" style={{ width: size, height: size, fontSize: size * 0.36 }}>
       {initials(name)}
     </div>
   );
 }
 
-export function Field({ label, hint, children, className, required, info }: { label: ReactNode; hint?: ReactNode; children: ReactNode; className?: string; required?: boolean; info?: string }) {
+/** Rótulo de campo. Use `group` quando o conteúdo for um grupo de botões: um <label> ativaria o primeiro botão ao clicar no texto. */
+export function Field({ label, hint, children, className, required, info, group }: { label: ReactNode; hint?: ReactNode; children: ReactNode; className?: string; required?: boolean; info?: string; group?: boolean }) {
+  const Tag = group ? 'div' : 'label';
   return (
-    <label className={clsx('block', className)}>
+    <Tag className={clsx('block', className)}>
       <span className="label flex items-center gap-1">
         {label}{required && <span className="text-patho">*</span>}
         {info && <Tip text={info} />}
       </span>
       {children}
       {hint && <span className="mt-1 block text-[11px] text-muted">{hint}</span>}
-    </label>
+    </Tag>
   );
 }
 
@@ -147,6 +149,60 @@ export function Segmented<T extends string | number>({ value, onChange, options,
   );
 }
 
+/** Opções que registram ausência de dado: aparecem separadas e em tom neutro. */
+const META_OPTIONS = ['Não avaliado', 'Não se aplica', 'Não sabe', 'Não informado', 'A definir', 'Indeterminado'];
+/** Vocabulário de gradação: quando todas as opções principais pertencem a ele, a escolha vira uma escala visual. */
+const ORDINAL_STEPS: Record<string, number> = {
+  nenhum: 0, nenhuma: 0, ausente: 0, ausencia: 0, 'ausencia de alteracao': 0, nunca: 0, adequado: 0, adequada: 0,
+  leve: 1, discreto: 1, discreta: 1, raramente: 1, 'alterada discretamente': 1,
+  baixa: 1, moderado: 2, moderada: 2, 'as vezes': 2, alta: 3, 'muito alta': 4, 'alterada moderadamente': 2,
+  intenso: 3, intensa: 3, frequentemente: 3, 'alterada intensamente': 3, sempre: 4,
+};
+const norm = (o: string) => o.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').replace(/^alteracao /, '');
+export const prettyOption = (o: string) => o.includes('_') || o === o.toLowerCase() ? (o.charAt(0).toUpperCase() + o.slice(1)).replace(/_/g, ' ') : o;
+
+/**
+ * Escolha única em botões, no lugar de uma lista suspensa. Clicar de novo na opção ativa limpa o registro.
+ * Opções de gradação (ausente, discreto, moderado, intenso...) ganham barras de intensidade.
+ */
+export function Choice({ value, onChange, options, disabled, ariaLabel, compact, short }: {
+  value?: string; onChange: (v: string) => void; options: string[]; disabled?: boolean; ariaLabel?: string; compact?: boolean; short?: Record<string, string>;
+}) {
+  const main = options.filter((o) => !META_OPTIONS.includes(o));
+  const meta = options.filter((o) => META_OPTIONS.includes(o));
+  const steps = main.map((o) => ORDINAL_STEPS[norm(o)]);
+  const ordinal = main.length >= 3 && steps.every((x) => x !== undefined);
+  const max = ordinal ? Math.max(...(steps as number[]), 1) : 0;
+  const btn = (o: string, i: number, isMeta: boolean) => {
+    const on = value === o;
+    const level = ordinal && !isMeta ? (steps[i] as number) : -1;
+    return (
+      <button key={o} type="button" role="radio" aria-checked={on} disabled={disabled} title={short?.[o] && short[o] !== o && !o.includes('_') ? o : undefined}
+        onClick={() => onChange(on ? '' : o)}
+        className={clsx('inline-flex items-center gap-1.5 rounded-lg border font-medium transition disabled:cursor-not-allowed',
+          compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1.5 text-xs',
+          on ? (isMeta ? 'border-muted bg-muted text-white' : 'border-brand bg-brand text-white dark:border-gold dark:bg-gold dark:text-brand')
+            : clsx('border-line bg-surface hover:border-gold/60', isMeta ? 'italic text-muted' : 'text-ink'))}>
+        {level >= 0 && (
+          <span className="flex items-end gap-px" aria-hidden>
+            {Array.from({ length: max }, (_, k) => (
+              <span key={k} className={clsx('w-[3px] rounded-sm', k < level ? (on ? 'bg-current' : 'bg-copper') : on ? 'bg-current opacity-30' : 'bg-line')} style={{ height: 4 + k * 3 }} />
+            ))}
+          </span>
+        )}
+        {short?.[o] ?? prettyOption(o)}
+      </button>
+    );
+  };
+  return (
+    <div role="radiogroup" aria-label={ariaLabel} className="flex flex-wrap items-center gap-1">
+      {main.map((o, i) => btn(o, i, false))}
+      {meta.length > 0 && <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />}
+      {meta.map((o) => btn(o, -1, true))}
+    </div>
+  );
+}
+
 export function ChipSelect({ options, value, onChange, single }: { options: string[]; value: string[] | string | undefined; onChange: (v: any) => void; single?: boolean }) {
   const arr = Array.isArray(value) ? value : value ? [value] : [];
   return (
@@ -166,17 +222,31 @@ export function ChipSelect({ options, value, onChange, single }: { options: stri
 }
 
 export function Tabs({ tabs, value, onChange }: { tabs: { value: string; label: ReactNode; hidden?: boolean }[]; value: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
+  const measure = () => { const el = ref.current; if (el) setEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 }); };
+  useEffect(() => {
+    measure();
+    ref.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [value, tabs.length]);
+  const scroll = (dir: number) => ref.current?.scrollBy({ left: dir * 240, behavior: 'smooth' });
   return (
-    <div className="-mx-1 overflow-x-auto">
-      <div role="tablist" className="flex min-w-max gap-1 border-b border-line px-1">
-        {tabs.filter((t) => !t.hidden).map((t) => (
-          <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
-            className={clsx('relative px-3 py-2.5 text-sm font-medium transition', value === t.value ? 'text-ink' : 'text-muted hover:text-ink')}>
-            {t.label}
-            {value === t.value && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded bg-gold" />}
-          </button>
-        ))}
+    <div className="relative -mx-1">
+      <div ref={ref} onScroll={measure} className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div role="tablist" className="flex min-w-max gap-1 border-b border-line px-1">
+          {tabs.filter((t) => !t.hidden).map((t) => (
+            <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
+              className={clsx('relative whitespace-nowrap px-3 py-2.5 text-sm font-medium transition', value === t.value ? 'text-ink' : 'text-muted hover:text-ink')}>
+              {t.label}
+              {value === t.value && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded bg-gold" />}
+            </button>
+          ))}
+        </div>
       </div>
+      {edge.left && <button type="button" aria-label="Rolar abas para a esquerda" onClick={() => scroll(-1)} className="absolute inset-y-0 left-0 flex w-10 items-center bg-gradient-to-r from-surface via-surface/90 to-transparent pl-1 text-muted hover:text-ink"><ChevronLeft className="h-4 w-4" /></button>}
+      {edge.right && <button type="button" aria-label="Rolar abas para a direita" onClick={() => scroll(1)} className="absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-surface via-surface/90 to-transparent pr-1 text-muted hover:text-ink"><ChevronRight className="h-4 w-4" /></button>}
     </div>
   );
 }

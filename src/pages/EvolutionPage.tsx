@@ -9,7 +9,7 @@ import { directionReading, variation } from '@/domain/scoring';
 import { ASSESSMENT_TYPE_LABEL, CLASSIFICATION_LABEL } from '@/domain/labels';
 import { rangeSummary } from '@/domain/music';
 import { fmtDate, fmtNum } from '@/lib/format';
-import { Card, CardHeader, ClassificationBadge, Empty, Field, Notice, PageHeader, Select } from '@/components/ui';
+import { Avatar, Card, CardHeader, ClassificationBadge, Empty, Field, Notice, PageHeader, Select } from '@/components/ui';
 import { SimpleLine } from '@/components/charts';
 import { Piano } from '@/components/clinical/Piano';
 import { AudioPlayer } from '@/components/audio/AudioPlayer';
@@ -70,7 +70,7 @@ export default function EvolutionPage() {
           </div>
         )}
       </Card>
-      {!pid ? <Card><Empty icon={<LineIcon className="h-5 w-5" />} title="Selecione um paciente" /></Card> : chosen.length < 2 ? <Card><Empty title="Selecione ao menos duas avaliações concluídas" text="A comparação só é feita entre avaliações concluídas ou retificadas." /></Card> : (
+      {!pid ? <EvolutionPicker onPick={(id) => setParams({ paciente: id }, { replace: true })} /> : chosen.length < 2 ? <Card><Empty title="Selecione ao menos duas avaliações concluídas" text="A comparação só é feita entre avaliações concluídas ou retificadas." /></Card> : (
         <div className="space-y-5">
           <Card>
             <CardHeader title="Gráfico por grupo" action={<Select value={g} onChange={(e) => setGroup(e.target.value)} options={groups} />} />
@@ -129,5 +129,33 @@ export default function EvolutionPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Atalho: pacientes com duas ou mais avaliações concluídas, prontos para comparação. */
+function EvolutionPicker({ onPick }: { onPick: (id: string) => void }) {
+  const patients = useCollection('patients');
+  const assessments = useCollection('assessments');
+  const list = useMemo(() => patients.map((p) => {
+    const done = assessments.filter((a) => a.patientId === p.id && ['concluida', 'retificada'].includes(a.status)).sort((x, y) => x.date.localeCompare(y.date));
+    return { p, n: done.length, first: done[0]?.date, last: done[done.length - 1]?.date };
+  }).filter((x) => x.n >= 2).sort((x, y) => (y.last ?? '').localeCompare(x.last ?? '')), [patients, assessments]);
+  if (!list.length) return <Card><Empty icon={<LineIcon className="h-5 w-5" />} title="Nenhum paciente com duas avaliações concluídas" text="A evolução aparece quando o paciente tem ao menos duas avaliações concluídas." /></Card>;
+  return (
+    <Card>
+      <CardHeader title="Pacientes prontos para comparação" subtitle="Com duas ou mais avaliações concluídas. Clique para abrir a evolução." icon={<LineIcon className="h-4 w-4" />} />
+      <div className="grid gap-2 p-4 sm:grid-cols-2 xl:grid-cols-3">
+        {list.map(({ p, n, first, last }) => (
+          <button key={p.id} onClick={() => onPick(p.id)} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition hover:border-gold/60 hover:shadow-card">
+            <Avatar name={p.fullName} photo={p.photo} size={38} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-medium">{p.socialName || p.fullName}</div>
+              <div className="text-xs text-muted">{n} avaliações · {fmtDate(first)} a {fmtDate(last)}</div>
+            </div>
+            <ClassificationBadge value={p.classification} />
+          </button>
+        ))}
+      </div>
+    </Card>
   );
 }

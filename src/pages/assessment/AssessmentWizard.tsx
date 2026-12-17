@@ -188,7 +188,15 @@ function Wizard({ initial }: { initial: Assessment }) {
           </div>
           <div className="min-w-[140px] flex-1 md:max-w-[220px]">
             <div className="flex justify-between text-[11px] text-muted"><span>Progresso</span><span>{progress}%</span></div>
-            <div className="mt-1 h-1.5 overflow-hidden rounded bg-line"><div className="h-full bg-gold transition-all" style={{ width: `${progress}%` }} /></div>
+            <div className="mt-1 flex gap-[3px]" aria-hidden>
+              {a.modules.map((m) => {
+                const st = a.moduleState[m] ?? 'nao_iniciado';
+                return (
+                  <button key={m} type="button" tabIndex={-1} title={`${MODULE_LABEL[m]}: ${STATE_ICON[st].label}`} onClick={() => goTo(m)}
+                    className={clsx('h-1.5 flex-1 rounded-full transition', st === 'concluido' ? 'bg-healthy' : st === 'nao_aplica' ? 'bg-muted/40' : st === 'em_andamento' || st === 'pendente' ? 'bg-gold' : 'bg-line', m === step && 'ring-2 ring-gold/40 ring-offset-1 ring-offset-bg')} />
+                );
+              })}
+            </div>
           </div>
           <div className="text-[11px] text-muted">
             {ro ? <span className="flex items-center gap-1"><Lock className="h-3.5 w-3.5" />Somente leitura</span>

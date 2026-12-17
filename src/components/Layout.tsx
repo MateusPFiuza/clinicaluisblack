@@ -8,7 +8,7 @@ import {
 import { useCollection, useCurrentUser } from '@/data/store';
 import { useSettings } from '@/data/hooks';
 import { logout, MODE, touchSession, sessionExpired } from '@/data/session';
-import { canSee, type Area } from '@/domain/permissions';
+import { can, canSee, type Area } from '@/domain/permissions';
 import { ROLE_LABEL } from '@/domain/labels';
 import { addDays, fmtDate, normalize, todayISO } from '@/lib/format';
 import { applyColors, getTheme, setTheme } from '@/lib/theme';
@@ -115,7 +115,7 @@ export function Layout() {
           <GlobalSearch />
           <div className="ml-auto flex items-center gap-1.5">
             {MODE === 'demo' && <Badge tone="pending" className="hidden md:inline-flex">Modo demonstrativo</Badge>}
-            {canSee(user.role, 'patients') && user.role !== 'admin' && <button className="btn-outline hidden md:inline-flex" onClick={() => nav('/pacientes/novo')}><UserPlus className="h-4 w-4" />Novo paciente</button>}
+            {can(user.role, 'write', 'patients') && <button className="btn-outline hidden md:inline-flex" onClick={() => nav('/pacientes/novo')}><UserPlus className="h-4 w-4" />Novo paciente</button>}
             {canSee(user.role, 'assessments') && <button className="btn-primary hidden sm:inline-flex" onClick={() => nav('/avaliacoes/nova')}><Plus className="h-4 w-4" />Nova avaliação</button>}
             <Notifications />
             <button className="btn-ghost p-2" onClick={() => setT(theme === 'dark' ? 'light' : 'dark')} aria-label="Alternar modo claro ou escuro">
@@ -123,8 +123,8 @@ export function Layout() {
             </button>
             <button onClick={() => nav('/perfil')} className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-ink/5">
               <Avatar name={user.name} size={32} />
-              <div className="hidden text-left leading-tight xl:block">
-                <div className="text-[13px] font-medium">{user.name}</div>
+              <div className="hidden max-w-[170px] text-left leading-tight xl:block">
+                <div className="truncate text-[13px] font-medium" title={user.name}>{user.name}</div>
                 <div className="text-[11px] text-muted">{ROLE_LABEL[user.role]}</div>
               </div>
             </button>
