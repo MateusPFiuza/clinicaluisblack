@@ -15,12 +15,13 @@ create role anon; create role authenticated;
 `);
 await db.exec(fs.readFileSync(new URL('../migrations/0001_init.sql', import.meta.url),'utf8'));
 await db.exec(fs.readFileSync(new URL('../migrations/0001_init.sql', import.meta.url),'utf8')); // idempotência
+await db.exec(fs.readFileSync(new URL('../migrations/0002_hardening.sql', import.meta.url),'utf8'));
 const org = '11111111-1111-1111-1111-111111111111';
 const fonoUid = '22222222-2222-2222-2222-222222222222';
 const secUid = '33333333-3333-3333-3333-333333333333';
 await db.exec(`insert into organizations(id,name) values ('${org}','Teste');
 insert into professionals(id,organization_id,auth_user_id,role,data) values ('f1','${org}','${fonoUid}','fono','{"name":"F"}'),('s1','${org}','${secUid}','secretaria','{"name":"S"}');`);
-await db.exec(`create role app_user; grant all on all tables in schema public to app_user; grant usage on schema auth, storage to app_user; grant all on all tables in schema auth to app_user; grant all on all tables in schema storage to app_user; grant execute on all functions in schema public to app_user; grant usage on all sequences in schema storage to app_user;`);
+await db.exec(`create role app_user; grant all on all tables in schema public to app_user; grant usage on schema auth, storage to app_user; grant all on all tables in schema auth to app_user; grant all on all tables in schema storage to app_user; grant authenticated to app_user; grant usage on all sequences in schema storage to app_user;`);
 const as = async (uid, sql) => { await db.exec(`reset role; update auth.cur set uid='${uid}'; set role app_user;`); try { const r = await db.query(sql); return r.rows; } catch (e) { return 'ERR: ' + e.message; } finally { await db.exec('reset role'); } };
 const deriv = JSON.stringify({ id:'a1', status:'concluida', date:'2026-01-02', _derived:{ scores:[{key:'idv:total',label:'IDV total',group:'Autoavaliação',value:44,direction:'maior_pior'}], acoustic:[], aerodynamic:[], range:{lowest:48,highest:72} } });
 console.log('fono insere paciente', await as(fonoUid, `insert into patients(id,organization_id,data) values ('p1','${org}','{"fullName":"X"}') returning id`));
