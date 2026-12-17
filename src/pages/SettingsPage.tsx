@@ -43,7 +43,7 @@ export default function SettingsPage() {
       )} />}
       {tab === 'aparencia' && <SettingsForm ro={!admin} render={(s, set) => (
         <div className="p-5">
-          <Notice tone="warn">Paleta provisória. As cores oficiais devem ser confirmadas a partir da identidade visual do Instituto.</Notice>
+          <Notice tone="info">Cor principal, dourado e cobre conferidos no site oficial do Instituto. Fundo e cores de classificação seguem o briefing do projeto.</Notice>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Object.keys(DEFAULT_COLORS).map((k) => (
               <Field key={k} label={COLOR_LABEL[k] ?? k}>
@@ -54,7 +54,7 @@ export default function SettingsPage() {
               </Field>
             ))}
           </div>
-          {admin && <button className="btn-ghost mt-3" onClick={() => set({ colors: { ...DEFAULT_COLORS } })}><RotateCcw className="h-4 w-4" />Restaurar paleta provisória</button>}
+          {admin && <button className="btn-ghost mt-3" onClick={() => set({ colors: { ...DEFAULT_COLORS } })}><RotateCcw className="h-4 w-4" />Restaurar paleta padrão</button>}
         </div>
       )} />}
       {tab === 'relatorios' && <SettingsForm ro={!admin} render={(s, set) => (

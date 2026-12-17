@@ -76,8 +76,8 @@ export function buildReportHtml(i: BuildInput): string {
   if (i.audience === 'paciente') secs = secs.filter((s) => PATIENT_SECTIONS.includes(s.key));
 
   let body = '';
-  body += `<header style="display:flex;align-items:center;gap:16px;border-bottom:2px solid ${esc(st.colors.gold ?? '#B9A06C')};padding-bottom:10px;margin-bottom:14px">`;
-  if (i.logoUrl) body += `<div style="background:${esc(st.colors.brand ?? '#202723')};padding:8px 12px;border-radius:6px"><img src="${esc(i.logoUrl)}" alt="Logo" style="height:34px"/></div>`;
+  body += `<header style="display:flex;align-items:center;gap:16px;border-bottom:2px solid ${esc(st.colors.gold ?? '#B47D2A')};padding-bottom:10px;margin-bottom:14px">`;
+  if (i.logoUrl) body += `<div style="background:${esc(st.colors.brand ?? '#181818')};padding:8px 12px;border-radius:6px"><img src="${esc(i.logoUrl)}" alt="Logo" style="height:34px"/></div>`;
   body += `<div><div style="font-weight:bold">${esc(st.reportHeader || st.instituteName)}</div><div class="muted">${esc([st.address, st.phone, st.email, st.site].filter(Boolean).join(' · '))}</div></div>`;
   body += `<div style="margin-left:auto;text-align:right" class="muted">Nº ${esc(i.number)}</div></header>`;
   body += `<h1>${esc(i.title)}</h1>`;

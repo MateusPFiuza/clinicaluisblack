@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --brand: 32 39 35;
-  --gold: 185 160 108;
+  --brand: 24 24 24;
+  --gold: 180 125 42;
   --copper: 168 83 16;
   --bg: 246 245 242;
   --surface: 255 255 255;
@@ -71,7 +71,7 @@ body {
 }
 .report-doc { font-family: Georgia, 'Times New Roman', serif; color: #1b1f1d; line-height: 1.55; font-size: 11.5pt; }
 .report-doc h1 { font-size: 18pt; margin: 0 0 4px; }
-.report-doc h2 { font-size: 13pt; margin: 18px 0 6px; border-bottom: 1px solid #ddd; padding-bottom: 3px; color: #202723; }
+.report-doc h2 { font-size: 13pt; margin: 18px 0 6px; border-bottom: 1px solid #ddd; padding-bottom: 3px; color: #181818; }
 .report-doc h3 { font-size: 11.5pt; margin: 12px 0 4px; }
 .report-doc table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 10pt; }
 .report-doc th, .report-doc td { border: 1px solid #ddd; padding: 4px 6px; text-align: left; vertical-align: top; }

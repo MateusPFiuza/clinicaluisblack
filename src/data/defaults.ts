@@ -1,9 +1,11 @@
 import type { Settings } from '@/domain/types';
 import { ALL_MODULES } from '@/domain/labels';
 
+/** Cores institucionais conferidas no site oficial (variáveis globais do tema em luisblack.com.br, 12/2026):
+ *  principal #181818, dourado #B47D2A, cobre #A85310. Cores semânticas e fundo seguem o briefing. */
 export const DEFAULT_COLORS: Record<string, string> = {
-  brand: '#202723',
-  gold: '#B9A06C',
+  brand: '#181818',
+  gold: '#B47D2A',
   copper: '#A85310',
   bg: '#F6F5F2',
   surface: '#FFFFFF',

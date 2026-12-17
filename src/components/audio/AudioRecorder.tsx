@@ -35,7 +35,7 @@ export function AudioRecorder({ patientId, assessmentId, category, task, onSaved
     const data = new Float32Array(a.fftSize);
     a.getFloatTimeDomainData(data);
     g.clearRect(0, 0, c.width, c.height);
-    g.strokeStyle = `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() || '185 160 108'})`;
+    g.strokeStyle = `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() || '180 125 42'})`;
     g.lineWidth = 2;
     g.beginPath();
     for (let i = 0; i < data.length; i++) {
