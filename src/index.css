@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand: 24 24 24;
+  --gold: 180 125 42;
+  --copper: 168 83 16;
+  --bg: 246 245 242;
+  --surface: 255 255 255;
+  --surface2: 250 249 246;
+  --line: 229 226 219;
+  --ink: 34 38 36;
+  --muted: 107 112 108;
+  --healthy: 56 109 86;
+  --patho: 164 75 69;
+  --pending: 178 140 67;
+  color-scheme: light;
+}
+.dark {
+  --bg: 17 20 18;
+  --surface: 26 30 28;
+  --surface2: 31 36 33;
+  --line: 48 54 50;
+  --ink: 232 230 225;
+  --muted: 154 158 153;
+  --healthy: 104 168 138;
+  --patho: 214 120 112;
+  --pending: 214 178 104;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-bg text-ink font-sans antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+:focus-visible { outline: 2px solid rgb(var(--gold)); outline-offset: 2px; }
+
+@layer components {
+  .card { @apply bg-surface border border-line rounded-2xl shadow-card; }
+  .input {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70
+      focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30 disabled:opacity-60;
+  }
+  .label { @apply block text-xs font-medium text-muted mb-1; }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition
+      disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap;
+  }
+  .btn-primary { @apply btn bg-brand text-white hover:bg-brand/90 dark:bg-gold dark:text-brand dark:hover:bg-gold/90; }
+  .btn-gold { @apply btn bg-gold text-brand hover:bg-gold/90; }
+  .btn-ghost { @apply btn text-ink hover:bg-ink/5; }
+  .btn-outline { @apply btn border border-line bg-surface text-ink hover:bg-ink/5; }
+  .btn-danger { @apply btn bg-patho text-white hover:bg-patho/90; }
+  .chip { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium; }
+  .h-title { @apply font-serif text-3xl font-semibold tracking-tight; }
+}
+
+.animate-in { animation: fadeIn 0.16s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .animate-in { animation: none; } }
+
+/* Impressão de relatórios */
+@media print {
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  body { background: white !important; }
+  .no-print { display: none !important; }
+  .print-area { box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+  .report-page-break { page-break-before: always; }
+}
+.report-doc { font-family: Georgia, 'Times New Roman', serif; color: #1b1f1d; line-height: 1.55; font-size: 11.5pt; }
+.report-doc h1 { font-size: 18pt; margin: 0 0 4px; }
+.report-doc h2 { font-size: 13pt; margin: 18px 0 6px; border-bottom: 1px solid #ddd; padding-bottom: 3px; color: #181818; }
+.report-doc h3 { font-size: 11.5pt; margin: 12px 0 4px; }
+.report-doc table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 10pt; }
+.report-doc th, .report-doc td { border: 1px solid #ddd; padding: 4px 6px; text-align: left; vertical-align: top; }
+.report-doc th { background: #f3f1ec; }
+.report-doc .muted { color: #6b706c; font-size: 9.5pt; }
