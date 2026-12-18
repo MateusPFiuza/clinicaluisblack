@@ -24,6 +24,7 @@ export const STATUS_LABEL: Record<FollowUpStatus, string> = {
 export const ROLE_LABEL: Record<Role, string> = {
   admin: 'Administrador',
   fono: 'Fonoaudiólogo(a)',
+  fono_admin: 'Fonoaudiólogo(a) responsável',
   secretaria: 'Secretaria',
   pesquisador: 'Pesquisador(a)',
   paciente: 'Paciente',

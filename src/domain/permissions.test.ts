@@ -29,3 +29,13 @@ it('paciente sem acesso à área profissional', () => {
 it('sem perfil, nada', () => {
   expect(can(undefined, 'read', 'patients')).toBe(false);
 });
+
+it('fonoaudiólogo responsável soma clínica e gestão', () => {
+  expect(can('fono_admin', 'write', 'assessments')).toBe(true);
+  expect(can('fono_admin', 'write', 'settings')).toBe(true);
+  expect(can('fono_admin', 'write', 'customProtocols')).toBe(true);
+  expect(can('fono_admin', 'delete', 'patients')).toBe(true);
+  expect(canSee('fono_admin', 'clinical')).toBe(true);
+  expect(canSee('fono_admin', 'audit')).toBe(true);
+  expect(canSee('fono_admin', 'protocolAdmin')).toBe(true);
+});

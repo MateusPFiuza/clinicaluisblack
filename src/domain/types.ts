@@ -4,7 +4,7 @@ export type Classification = 'saudavel' | 'patologica' | 'nao_classificada';
 export type FollowUpStatus =
   | 'ativo' | 'em_avaliacao' | 'em_acompanhamento' | 'em_terapia' | 'aguardando_exames'
   | 'aguardando_retorno' | 'alta' | 'inativo' | 'arquivado';
-export type Role = 'admin' | 'fono' | 'secretaria' | 'pesquisador' | 'paciente';
+export type Role = 'admin' | 'fono' | 'fono_admin' | 'secretaria' | 'pesquisador' | 'paciente';
 
 export interface BaseRecord {
   id: ID;

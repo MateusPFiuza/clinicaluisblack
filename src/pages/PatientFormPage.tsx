@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Camera, Save, Trash2 } from 'lucide-react';
 import { store, useRecord } from '@/data/store';
-import { can } from '@/domain/permissions';
+import { can, isClinician } from '@/domain/permissions';
 import { useProfessionals } from '@/data/hooks';
 import type { Patient } from '@/domain/types';
 import { DEMAND_LABEL, PURPOSES, SINGER_PROFILES, STATUS_LABEL, VOCAL_PROFILES, VOICE_USE_LABEL } from '@/domain/labels';
@@ -22,7 +22,7 @@ export default function PatientFormPage() {
   const confirm = useConfirm();
   const [p, setP] = useState<Partial<Patient>>(() => existing ?? {
     vocalProfiles: [], purposes: [], classification: 'nao_classificada', status: 'ativo', firstVisit: todayISO(),
-    professionalId: store.user?.role === 'fono' ? store.user.id : undefined, state: 'SP',
+    professionalId: isClinician(store.user?.role) ? store.user!.id : undefined, state: 'SP',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = <K extends keyof Patient>(k: K, v: Patient[K]) => setP((s) => ({ ...s, [k]: v }));
@@ -119,7 +119,7 @@ export default function PatientFormPage() {
         <Section title="Atendimento">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Primeiro atendimento"><Input type="date" value={p.firstVisit ?? ''} onChange={(e) => set('firstVisit', e.target.value)} /></Field>
-            <Field label="Profissional responsável"><Select value={p.professionalId ?? ''} onChange={(e) => set('professionalId', e.target.value)} placeholder="Selecione" options={pros.filter((x) => x.role === 'fono').map((x) => ({ value: x.id, label: x.name }))} /></Field>
+            <Field label="Profissional responsável"><Select value={p.professionalId ?? ''} onChange={(e) => set('professionalId', e.target.value)} placeholder="Selecione" options={pros.filter((x) => isClinician(x.role)).map((x) => ({ value: x.id, label: x.name }))} /></Field>
             <Field label="Origem do encaminhamento"><Input value={p.referralSource ?? ''} onChange={(e) => set('referralSource', e.target.value)} /></Field>
             <Field label="Próximo retorno"><Input type="date" value={p.nextReturn ?? ''} onChange={(e) => set('nextReturn', e.target.value)} /></Field>
             <Field label="Situação do acompanhamento"><Select value={p.status} onChange={(e) => set('status', e.target.value as any)} options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))} /></Field>

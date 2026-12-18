@@ -132,7 +132,7 @@ function Team() {
         {edit && <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Nome" className="sm:col-span-2"><Input value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
           <Field label="E-mail"><Input type="email" value={edit.email ?? ''} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></Field>
-          <Field label="Perfil"><Select value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value as Role })} options={(['admin', 'fono', 'secretaria', 'pesquisador'] as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))} /></Field>
+          <Field label="Perfil"><Select value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value as Role })} options={(['fono_admin', 'fono', 'admin', 'secretaria', 'pesquisador'] as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))} /></Field>
           <Field label="CRFa"><Input value={edit.crfa ?? ''} onChange={(e) => setEdit({ ...edit, crfa: e.target.value })} /></Field>
           <Field label="Especialidades"><Input value={edit.specialties ?? ''} onChange={(e) => setEdit({ ...edit, specialties: e.target.value })} /></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} />Ativo</label>

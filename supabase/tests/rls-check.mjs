@@ -17,12 +17,15 @@ await db.exec(fs.readFileSync(new URL('../migrations/0001_init.sql', import.meta
 await db.exec(fs.readFileSync(new URL('../migrations/0001_init.sql', import.meta.url),'utf8')); // idempotência
 await db.exec(fs.readFileSync(new URL('../migrations/0002_hardening.sql', import.meta.url),'utf8'));
 await db.exec(fs.readFileSync(new URL('../migrations/0003_admin_cadastro.sql', import.meta.url),'utf8'));
+await db.exec(fs.readFileSync(new URL('../migrations/0004_fono_admin.sql', import.meta.url),'utf8'));
+await db.exec(fs.readFileSync(new URL('../migrations/0004_fono_admin.sql', import.meta.url),'utf8')); // idempotência
 const org = '11111111-1111-1111-1111-111111111111';
 const fonoUid = '22222222-2222-2222-2222-222222222222';
 const secUid = '33333333-3333-3333-3333-333333333333';
 const admUid = '44444444-4444-4444-4444-444444444444';
+const respUid = '55555555-5555-5555-5555-555555555555';
 await db.exec(`insert into organizations(id,name) values ('${org}','Teste');
-insert into professionals(id,organization_id,auth_user_id,role,data) values ('f1','${org}','${fonoUid}','fono','{"name":"F"}'),('s1','${org}','${secUid}','secretaria','{"name":"S"}'),('ad1','${org}','${admUid}','admin','{"name":"A"}');`);
+insert into professionals(id,organization_id,auth_user_id,role,data) values ('f1','${org}','${fonoUid}','fono','{"name":"F"}'),('s1','${org}','${secUid}','secretaria','{"name":"S"}'),('ad1','${org}','${admUid}','admin','{"name":"A"}'),('r1','${org}','${respUid}','fono_admin','{"name":"R"}');`);
 await db.exec(`create role app_user; grant all on all tables in schema public to app_user; grant usage on schema auth, storage to app_user; grant all on all tables in schema auth to app_user; grant all on all tables in schema storage to app_user; grant authenticated to app_user; grant usage on all sequences in schema storage to app_user;`);
 const as = async (uid, sql) => { await db.exec(`reset role; update auth.cur set uid='${uid}'; set role app_user;`); try { const r = await db.query(sql); return r.rows; } catch (e) { return 'ERR: ' + e.message; } finally { await db.exec('reset role'); } };
 const deriv = JSON.stringify({ id:'a1', status:'concluida', date:'2026-01-02', _derived:{ scores:[{key:'idv:total',label:'IDV total',group:'Autoavaliação',value:44,direction:'maior_pior'}], acoustic:[], aerodynamic:[], range:{lowest:48,highest:72} } });
@@ -40,6 +43,15 @@ console.log('admin cadastra paciente', await as(admUid, `insert into patients(id
 console.log('admin edita paciente', await as(admUid, `update patients set data = data || '{"phone":"1"}' where id='p2' returning id`));
 console.log('admin apaga paciente (esperado vazio)', await as(admUid, `delete from patients where id='p2' returning id`));
 console.log('admin lê avaliações (esperado vazio)', await as(admUid, `select id from assessments`));
+console.log('responsável lê avaliações', await as(respUid, `select id from assessments`));
+console.log('responsável cria avaliação', await as(respUid, `insert into assessments(id,organization_id,patient_id,data) values ('a2','${org}','p1','{"id":"a2","status":"em_andamento"}') returning id`));
+console.log('responsável altera configurações', await as(respUid, `insert into settings(id,organization_id,data) values ('cfg','${org}','{}') returning id`));
+console.log('responsável muda papel da secretaria', await as(respUid, `update professionals set data=data||'{"role":"pesquisador"}' where id='s1' returning role`));
+await as(respUid, `update professionals set data=data||'{"role":"secretaria"}' where id='s1'`);
+console.log('responsável lê auditoria', await as(respUid, `select count(*)::int n from audit_logs`));
+console.log('responsável contador', await as(respUid, `select next_report_counter('${org}') n`));
+console.log('responsável storage', await as(respUid, `insert into storage.objects(bucket_id,name) values ('clinical-files','${org}/rec/2.wav') returning name`));
+console.log('fono muda o próprio papel (mantém fono)', await as(fonoUid, `update professionals set role='fono_admin', data=data||'{"role":"fono_admin"}' where id='f1' returning role`));
 console.log('secretaria tenta virar admin', await as(secUid, `update professionals set role='admin', data=data||'{"role":"admin"}' where id='s1' returning role`));
 console.log('auditoria em nome de outro (bloqueado)', await as(secUid, `insert into audit_logs(id,organization_id,data) values ('l1','${org}','{"userId":"f1"}')`));
 console.log('auditoria própria', await as(secUid, `insert into audit_logs(id,organization_id,data) values ('l2','${org}','{"userId":"s1"}')`));

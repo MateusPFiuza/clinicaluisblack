@@ -9,7 +9,7 @@ import { CLASSIFICATION_LABEL, PURPOSES, STATUS_LABEL, VOCAL_PROFILES } from '@/
 import { ageFrom, fmtDate, normalize, todayISO } from '@/lib/format';
 import { downloadCSV } from '@/lib/export';
 import { Avatar, Card, ClassificationBadge, Empty, Input, PageHeader, Select, StatusBadge, useToast } from '@/components/ui';
-import { can, canSee } from '@/domain/permissions';
+import { can, canSee, isClinician } from '@/domain/permissions';
 
 type Tab = 'todos' | Classification;
 
@@ -134,7 +134,7 @@ export default function PatientsPage() {
             <Select value={f.status} onChange={(e) => set('status', e.target.value)} placeholder="Situação: todas" options={[{ value: 'acompanhamento', label: 'Acompanhamento ou terapia' }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))]} />
             <Select value={f.profile} onChange={(e) => set('perfil', e.target.value)} placeholder="Perfil vocal: todos" options={VOCAL_PROFILES} />
             <Select value={f.purpose} onChange={(e) => set('finalidade', e.target.value)} placeholder="Finalidade: todas" options={PURPOSES} />
-            <Select value={f.pro} onChange={(e) => set('profissional', e.target.value)} placeholder="Profissional: todos" options={pros.filter((p) => p.role === 'fono').map((p) => ({ value: p.id, label: p.name }))} />
+            <Select value={f.pro} onChange={(e) => set('profissional', e.target.value)} placeholder="Profissional: todos" options={pros.filter((p) => isClinician(p.role)).map((p) => ({ value: p.id, label: p.name }))} />
             <Input placeholder="Profissão" value={f.prof} onChange={(e) => set('prof', e.target.value)} />
             <div className="flex gap-2"><Input type="number" placeholder="Idade mín." value={f.ageMin} onChange={(e) => set('idadeMin', e.target.value)} /><Input type="number" placeholder="Idade máx." value={f.ageMax} onChange={(e) => set('idadeMax', e.target.value)} /></div>
             <div className="flex items-center gap-2"><Input type="date" value={f.from} onChange={(e) => set('de', e.target.value)} aria-label="Primeiro atendimento a partir de" /><Input type="date" value={f.to} onChange={(e) => set('ate', e.target.value)} aria-label="até" /></div>

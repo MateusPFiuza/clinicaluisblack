@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { store, useCollection, useCurrentUser } from '@/data/store';
 import { usePatientMap, useProfessionals } from '@/data/hooks';
-import { can } from '@/domain/permissions';
+import { can, isClinician } from '@/domain/permissions';
 import type { Appointment } from '@/domain/types';
 import { APPT_KIND_LABEL, APPT_STATUS_LABEL } from '@/domain/labels';
 import { addDays, fmtDate, todayISO } from '@/lib/format';
@@ -21,7 +21,7 @@ const startOfWeek = (iso: string) => addDays(iso, -new Date(iso + 'T12:00').getD
 export default function AgendaPage() {
   const appts = useCollection('appointments');
   const pm = usePatientMap();
-  const pros = useProfessionals().filter((p) => p.role === 'fono' && p.active);
+  const pros = useProfessionals().filter((p) => isClinician(p.role) && p.active);
   const user = useCurrentUser();
   const nav = useNavigate();
   const toast = useToast();
@@ -51,7 +51,7 @@ export default function AgendaPage() {
   }, [appts, pro]);
   const move = (dir: number) => setDay(view === 'dia' ? addDays(day, dir) : view === 'semana' ? addDays(day, 7 * dir) : (() => { const d = new Date(day + 'T12:00'); d.setMonth(d.getMonth() + dir); return todayISO(d); })());
   const label = view === 'mes' ? new Date(day + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : view === 'semana' ? `${fmtDate(days[0])} a ${fmtDate(days[6])}` : new Date(day + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
-  const newAt = (d: string) => writable && setEdit({ start: `${d}T09:00`, durationMin: 50, kind: 'sessao', status: 'agendado', professionalId: user?.role === 'fono' ? user.id : pros[0]?.id });
+  const newAt = (d: string) => writable && setEdit({ start: `${d}T09:00`, durationMin: 50, kind: 'sessao', status: 'agendado', professionalId: isClinician(user?.role) ? user!.id : pros[0]?.id });
 
   async function save() {
     const e = edit!;

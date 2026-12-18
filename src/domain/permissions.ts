@@ -10,9 +10,17 @@ const CLINICAL: CollectionName[] = [
   'classifications', 'assessments', 'recordings', 'exams', 'documents', 'plans', 'sessions', 'reports',
 ];
 
+/** Perfis que atendem pacientes (podem ser profissional responsável e acessar dados clínicos). */
+export function isClinician(role: Role | undefined): boolean {
+  return role === 'fono' || role === 'fono_admin';
+}
+
 export function can(role: Role | undefined, action: Action, col: CollectionName): boolean {
   if (!role) return false;
   switch (role) {
+    case 'fono_admin':
+      // fonoaudiólogo responsável: soma o acesso clínico com a gestão do sistema
+      return can('fono', action, col) || can('admin', action, col);
     case 'fono':
       if (col === 'professionals' || col === 'settings') return action === 'read';
       if (col === 'auditLogs') return action === 'write' || action === 'read'; // registra e consulta o histórico
@@ -50,6 +58,7 @@ export function canSee(role: Role | undefined, area: Area): boolean {
   const m: Record<Role, Area[]> = {
     fono: ['dashboard', 'patients', 'clinical', 'assessments', 'protocols', 'library', 'evolution', 'reports', 'agenda', 'research', 'settings'],
     admin: ['dashboard', 'patients', 'protocols', 'agenda', 'settings', 'protocolAdmin', 'audit', 'research'],
+    fono_admin: ['dashboard', 'patients', 'clinical', 'assessments', 'protocols', 'library', 'evolution', 'reports', 'agenda', 'research', 'settings', 'protocolAdmin', 'audit'],
     secretaria: ['dashboard', 'patients', 'agenda'],
     pesquisador: ['research', 'protocols'],
     paciente: [],
