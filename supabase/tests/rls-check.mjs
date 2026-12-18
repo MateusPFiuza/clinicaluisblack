@@ -8,6 +8,7 @@ create schema auth; create schema storage;
 create table auth.cur(uid uuid);
 insert into auth.cur values (null);
 create function auth.uid() returns uuid language sql stable as 'select uid from auth.cur limit 1';
+create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz);
 create table storage.buckets(id text primary key, name text, public boolean);
 create table storage.objects(id serial, bucket_id text, name text); alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name,'/') $$;
@@ -19,6 +20,7 @@ await db.exec(fs.readFileSync(new URL('../migrations/0002_hardening.sql', import
 await db.exec(fs.readFileSync(new URL('../migrations/0003_admin_cadastro.sql', import.meta.url),'utf8'));
 await db.exec(fs.readFileSync(new URL('../migrations/0004_fono_admin.sql', import.meta.url),'utf8'));
 await db.exec(fs.readFileSync(new URL('../migrations/0004_fono_admin.sql', import.meta.url),'utf8')); // idempotência
+await db.exec(fs.readFileSync(new URL('../migrations/0005_vinculo_por_email.sql', import.meta.url),'utf8'));
 const org = '11111111-1111-1111-1111-111111111111';
 const fonoUid = '22222222-2222-2222-2222-222222222222';
 const secUid = '33333333-3333-3333-3333-333333333333';
@@ -52,6 +54,10 @@ console.log('responsável lê auditoria', await as(respUid, `select count(*)::in
 console.log('responsável contador', await as(respUid, `select next_report_counter('${org}') n`));
 console.log('responsável storage', await as(respUid, `insert into storage.objects(bucket_id,name) values ('clinical-files','${org}/rec/2.wav') returning name`));
 console.log('fono muda o próprio papel (mantém fono)', await as(fonoUid, `update professionals set role='fono_admin', data=data||'{"role":"fono_admin"}' where id='f1' returning role`));
+await db.exec(`insert into professionals(id,organization_id,role,data) values ('n1','${org}','fono','{"name":"N","email":"novo@x.com"}')`);
+console.log('fono tenta se apropriar de perfil sem conta (esperado vazio)', await as(fonoUid, `update professionals set auth_user_id='${fonoUid}' where id='n1' returning auth_user_id`));
+await db.exec(`insert into auth.users values ('66666666-6666-6666-6666-666666666666','NOVO@x.com',now())`);
+console.log('conta confirmada vincula perfil', (await db.query(`select auth_user_id from professionals where id='n1'`)).rows);
 console.log('secretaria tenta virar admin', await as(secUid, `update professionals set role='admin', data=data||'{"role":"admin"}' where id='s1' returning role`));
 console.log('auditoria em nome de outro (bloqueado)', await as(secUid, `insert into audit_logs(id,organization_id,data) values ('l1','${org}','{"userId":"f1"}')`));
 console.log('auditoria própria', await as(secUid, `insert into audit_logs(id,organization_id,data) values ('l2','${org}','{"userId":"s1"}')`));
