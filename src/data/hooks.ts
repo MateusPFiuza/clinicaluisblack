@@ -15,7 +15,7 @@ export function useProfessionals() {
 
 export function useProfessionalName() {
   const pros = useProfessionals();
-  return (id?: string) => pros.find((p) => p.id === id)?.name ?? '—';
+  return (id?: string) => pros.find((p) => p.id === id)?.name ?? '-';
 }
 
 export function usePatientMap() {

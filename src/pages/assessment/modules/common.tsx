@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import clsx from 'clsx';
-import { ChevronDown, Mic } from 'lucide-react';
+import { CheckCheck, ChevronDown, Mic } from 'lucide-react';
 import type { Assessment, Patient } from '@/domain/types';
-import { ChipSelect, Choice, Field, Input, Modal, TextArea } from '@/components/ui';
+import { ChipSelect, Choice, Field, Input, Modal, TextArea, useToast } from '@/components/ui';
 import { AudioRecorder } from '@/components/audio/AudioRecorder';
 
 export interface ModProps {
@@ -69,3 +69,15 @@ export function RecordButton({ patientId, assessmentId, task, category, disabled
 export const FREQ = ['Nunca', 'Raramente', 'Às vezes', 'Frequentemente', 'Sempre', 'Não avaliado'];
 export const INTENS = ['Leve', 'Moderada', 'Intensa', 'Não avaliado'];
 export const YESNO = ['Sim', 'Não', 'Não sabe', 'Não avaliado'];
+
+/** Preenche de uma vez só os itens ainda em branco; nunca altera o que já foi respondido. */
+export function FillRest({ keys, filled, label, onFill, ro }: { keys: string[]; filled: (k: string) => boolean; label: string; onFill: (empty: string[]) => void; ro: boolean }) {
+  const empty = keys.filter((k) => !filled(k));
+  const toast = useToast();
+  if (ro || !empty.length) return null;
+  return (
+    <button type="button" className="btn-outline py-1.5 text-xs" onClick={() => { onFill(empty); toast(`${empty.length} ${empty.length === 1 ? 'item preenchido' : 'itens preenchidos'}. Revise antes de avançar.`, 'info'); }}>
+      <CheckCheck className="h-3.5 w-3.5" />{label} ({empty.length})
+    </button>
+  );
+}

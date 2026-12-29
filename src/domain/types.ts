@@ -329,6 +329,8 @@ export interface Settings extends BaseRecord {
   defaultModules: ModuleKey[];
   sessionTimeoutMin: number;
   reportCounter: number;
+  /** Enunciados cadastrados pela clínica a partir da ficha oficial, por instrumento. */
+  instrumentItems?: Record<string, string[]>;
 }
 
 export type CollectionName =

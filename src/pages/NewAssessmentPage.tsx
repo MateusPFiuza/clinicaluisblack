@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { DateInput } from '@/components/DateInput';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { ArrowRight, Search, UserPlus } from 'lucide-react';
@@ -35,6 +36,7 @@ export default function NewAssessmentPage() {
 
   async function start() {
     if (!patient) return toast('Selecione o paciente.', 'error');
+    if (!date) return toast('Informe a data da avaliação.', 'error');
     const mods = MODULES.map((m) => m.key).filter((k) => modules.includes(k) || REQUIRED_MODULES.includes(k));
     const isSinger = patient.vocalProfiles.some((p) => SINGER_PROFILES.includes(p));
     const a = await store.save('assessments', {
@@ -56,7 +58,7 @@ export default function NewAssessmentPage() {
             {patient ? (
               <div className="flex items-center gap-3 rounded-xl border border-gold/50 bg-gold/5 p-3">
                 <Avatar name={patient.fullName} photo={patient.photo} />
-                <div className="flex-1"><div className="font-medium">{patient.fullName}</div><div className="text-xs text-muted">{ageFrom(patient.birthDate) ?? '—'} anos · {patient.profession}</div></div>
+                <div className="flex-1"><div className="font-medium">{patient.fullName}</div><div className="text-xs text-muted">{ageFrom(patient.birthDate) ?? '-'} anos · {patient.profession}</div></div>
                 <ClassificationBadge value={patient.classification} />
                 <button className="btn-ghost text-xs" onClick={() => setPid('')}>Trocar</button>
               </div>
@@ -80,7 +82,7 @@ export default function NewAssessmentPage() {
           <CardHeader title="2. Tipo e modelo" />
           <div className="grid gap-3 p-5 sm:grid-cols-2">
             <Field label="Tipo de avaliação"><Select value={type} onChange={(e) => setType(e.target.value as AssessmentType)} options={Object.entries(ASSESSMENT_TYPE_LABEL).map(([value, label]) => ({ value, label }))} /></Field>
-            <Field label="Data"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+            <Field label="Data"><DateInput value={date} onChange={(iso) => setDate(iso)} /></Field>
             <Field label="Modelo de avaliação rápida" className="sm:col-span-2"><Select value={template} onChange={(e) => applyTemplate(e.target.value)} placeholder="Personalizado" options={ASSESSMENT_TEMPLATES.map((t) => ({ value: t.id, label: t.label }))} /></Field>
           </div>
         </Card>

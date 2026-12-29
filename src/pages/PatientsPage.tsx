@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { DateInput } from '@/components/DateInput';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { ClipboardPlus, Download, Filter, LayoutGrid, List, Pencil, Search, UserPlus, X } from 'lucide-react';
@@ -137,7 +138,7 @@ export default function PatientsPage() {
             <Select value={f.pro} onChange={(e) => set('profissional', e.target.value)} placeholder="Profissional: todos" options={pros.filter((p) => isClinician(p.role)).map((p) => ({ value: p.id, label: p.name }))} />
             <Input placeholder="Profissão" value={f.prof} onChange={(e) => set('prof', e.target.value)} />
             <div className="flex gap-2"><Input type="number" placeholder="Idade mín." value={f.ageMin} onChange={(e) => set('idadeMin', e.target.value)} /><Input type="number" placeholder="Idade máx." value={f.ageMax} onChange={(e) => set('idadeMax', e.target.value)} /></div>
-            <div className="flex items-center gap-2"><Input type="date" value={f.from} onChange={(e) => set('de', e.target.value)} aria-label="Primeiro atendimento a partir de" /><Input type="date" value={f.to} onChange={(e) => set('ate', e.target.value)} aria-label="até" /></div>
+            <div className="flex items-center gap-2"><DateInput value={f.from} onChange={(iso) => set('de', iso)} aria-label="Primeiro atendimento a partir de" /><DateInput value={f.to} onChange={(iso) => set('ate', iso)} aria-label="até" /></div>
             <div className="flex items-center gap-2">
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.retorno === 'pendente'} onChange={(e) => set('retorno', e.target.checked ? 'pendente' : '')} />Retorno pendente</label>
               <button className="btn-ghost ml-auto text-xs" onClick={() => setParams(tab !== 'todos' ? { cls: tab } : {}, { replace: true })}><X className="h-3.5 w-3.5" />Limpar</button>
@@ -166,7 +167,7 @@ export default function PatientsPage() {
               <button key={p.id} onClick={() => nav(`/pacientes/${p.id}`)} className="card p-4 text-left transition hover:-translate-y-0.5 hover:border-gold/50">
                 <div className="flex items-center gap-3">
                   <Avatar name={p.fullName} photo={p.photo} size={44} />
-                  <div className="min-w-0"><div className="truncate font-medium">{p.socialName || p.fullName}</div><div className="text-xs text-muted">{ageFrom(p.birthDate) ?? '—'} anos · {p.profession || '—'}</div></div>
+                  <div className="min-w-0"><div className="truncate font-medium">{p.socialName || p.fullName}</div><div className="text-xs text-muted">{ageFrom(p.birthDate) ?? '-'} anos · {p.profession || '-'}</div></div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5"><ClassificationBadge value={p.classification} /><StatusBadge value={p.status} /></div>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted">
@@ -190,10 +191,10 @@ function Row({ p, st, today, clinical }: { p: Patient; st?: { n: number; last?: 
         <div className="flex items-center gap-3"><Avatar name={p.fullName} photo={p.photo} size={34} />
           <div className="min-w-0">
             <div className="whitespace-nowrap font-medium">{p.socialName || p.fullName}</div>
-            <div className="whitespace-nowrap text-xs text-muted">{[ageFrom(p.birthDate) != null ? `${ageFrom(p.birthDate)} anos` : null, p.profession, p.socialName ? `registro: ${p.fullName}` : null].filter(Boolean).join(' · ') || '—'}</div>
+            <div className="whitespace-nowrap text-xs text-muted">{[ageFrom(p.birthDate) != null ? `${ageFrom(p.birthDate)} anos` : null, p.profession, p.socialName ? `registro: ${p.fullName}` : null].filter(Boolean).join(' · ') || '-'}</div>
           </div></div>
       </td>
-      <td className="max-w-[180px] truncate px-4 py-3 text-xs text-muted" title={p.vocalProfiles.join(', ')}>{p.vocalProfiles.join(', ') || '—'}</td>
+      <td className="max-w-[180px] truncate px-4 py-3 text-xs text-muted" title={p.vocalProfiles.join(', ')}>{p.vocalProfiles.join(', ') || '-'}</td>
       <td className="px-4 py-3"><ClassificationBadge value={p.classification} /></td>
       <td className="px-4 py-3"><StatusBadge value={p.status} /></td>
       <td className="whitespace-nowrap px-4 py-3">{fmtDate(st?.last)}</td>

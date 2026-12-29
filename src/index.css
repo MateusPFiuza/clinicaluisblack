@@ -38,7 +38,7 @@ body {
 :focus-visible { outline: 2px solid rgb(var(--gold)); outline-offset: 2px; }
 
 @layer components {
-  .card { @apply bg-surface border border-line rounded-2xl shadow-card; }
+  .card { @apply min-w-0 bg-surface border border-line rounded-2xl shadow-card; }
   .input {
     @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70
       focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30 disabled:opacity-60;

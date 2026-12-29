@@ -165,9 +165,11 @@ export const prettyOption = (o: string) => o.includes('_') || o === o.toLowerCas
  * Escolha única em botões, no lugar de uma lista suspensa. Clicar de novo na opção ativa limpa o registro.
  * Opções de gradação (ausente, discreto, moderado, intenso...) ganham barras de intensidade.
  */
-export function Choice({ value, onChange, options, disabled, ariaLabel, compact, short }: {
-  value?: string; onChange: (v: string) => void; options: string[]; disabled?: boolean; ariaLabel?: string; compact?: boolean; short?: Record<string, string>;
+export function Choice({ value, onChange, options: opts, disabled, ariaLabel, compact, short, titles }: {
+  value?: string; onChange: (v: string) => void; options: string[]; disabled?: boolean; ariaLabel?: string; compact?: boolean; short?: Record<string, string>; titles?: Record<string, string>;
 }) {
+  // valor antigo, gravado antes de uma mudança nas opções, continua visível
+  const options = value && !opts.includes(value) ? [value, ...opts] : opts;
   const main = options.filter((o) => !META_OPTIONS.includes(o));
   const meta = options.filter((o) => META_OPTIONS.includes(o));
   const steps = main.map((o) => ORDINAL_STEPS[norm(o)]);
@@ -177,7 +179,7 @@ export function Choice({ value, onChange, options, disabled, ariaLabel, compact,
     const on = value === o;
     const level = ordinal && !isMeta ? (steps[i] as number) : -1;
     return (
-      <button key={o} type="button" role="radio" aria-checked={on} disabled={disabled} title={short?.[o] && short[o] !== o && !o.includes('_') ? o : undefined}
+      <button key={o} type="button" role="radio" aria-checked={on} disabled={disabled} title={titles?.[o] ? titles[o] : short?.[o] && short[o] !== o && !o.includes('_') ? o : undefined}
         onClick={() => onChange(on ? '' : o)}
         className={clsx('inline-flex items-center gap-1.5 rounded-lg border font-medium transition disabled:cursor-not-allowed',
           compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1.5 text-xs',
@@ -207,7 +209,7 @@ export function ChipSelect({ options, value, onChange, single }: { options: stri
   const arr = Array.isArray(value) ? value : value ? [value] : [];
   return (
     <div className="flex flex-wrap gap-1.5">
-      {options.map((o) => {
+      {[...arr.filter((x) => x && !options.includes(x)), ...options].map((o) => {
         const on = arr.includes(o);
         return (
           <button key={o} type="button" aria-pressed={on}

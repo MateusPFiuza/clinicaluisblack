@@ -172,16 +172,16 @@ function Wizard({ initial }: { initial: Assessment }) {
   return (
     <div className="animate-in">
       {/* Identificação do paciente sempre visível */}
-      <div className="sticky top-[65px] z-20 -mx-4 mb-6 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
+      <div className="sticky top-[65px] z-20 -mx-4 -mt-6 mb-6 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur md:-mx-8 md:-mt-8 md:px-8">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <Link to={`/pacientes/${patient.id}`} className="flex items-center gap-3">
             <Avatar name={patient.fullName} photo={patient.photo} size={40} />
             <div>
               <div className="font-semibold leading-tight">{patient.socialName || patient.fullName}</div>
-              <div className="text-xs text-muted">{ageFrom(patient.birthDate) ?? '—'} anos · {patient.profession || 'Profissão não informada'}</div>
+              <div className="text-xs text-muted">{[ageFrom(patient.birthDate) != null && `${ageFrom(patient.birthDate)} anos`, patient.profession].filter(Boolean).join(' · ')}</div>
             </div>
           </Link>
-          <ClassificationBadge value={patient.classification} />
+          {patient.classification && patient.classification !== 'nao_classificada' && <ClassificationBadge value={patient.classification} />}
           <div className="text-xs leading-tight">
             <div className="font-medium">{ASSESSMENT_TYPE_LABEL[a.type]}</div>
             <div className="text-muted">{fmtDate(a.date)} · {ASSESSMENT_STATUS_LABEL[live.status]}</div>

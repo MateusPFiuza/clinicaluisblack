@@ -6,14 +6,14 @@ import { ASSESSMENT_TYPE_LABEL, CLASSIFICATION_LABEL } from './labels';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const date = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
-const num = (v: number | null | undefined, d = 2) => (v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: d }));
+const num = (v: number | null | undefined, d = 2) => (v == null ? '-' : v.toLocaleString('pt-BR', { maximumFractionDigits: d }));
 
 /** Seções incluídas por modelo. */
 export const TEMPLATE_SECTIONS: Record<ReportTemplate, string[] | 'all'> = {
   completo: 'all',
   resumido: ['queixa', 'perceptivo', 'potencialidades', 'limitacoes', 'conclusao'],
-  voz_falada: ['queixa', 'historico', 'autoavaliacao', 'perceptivo', 'respiratoria', 'musculo', 'falada', 'acustica', 'estimulabilidade', 'conclusao'],
-  voz_cantada: ['queixa', 'historico', 'autoavaliacao', 'perceptivo', 'respiratoria', 'cantada', 'acustica', 'estimulabilidade', 'conclusao'],
+  voz_falada: ['queixa', 'historico', 'sintomas', 'autoavaliacao', 'perceptivo', 'respiratoria', 'musculo', 'falada', 'acustica', 'estimulabilidade', 'conclusao'],
+  voz_cantada: ['queixa', 'historico', 'sintomas', 'perfil_canto', 'autoavaliacao', 'perceptivo', 'respiratoria', 'cantada', 'acustica', 'estimulabilidade', 'conclusao'],
   evolucao: ['conclusao'],
   comparativo: [],
   alta: ['potencialidades', 'conclusao'],
@@ -42,7 +42,7 @@ export function comparisonHtml(first: Assessment, last: Assessment, a4 = 440) {
     const b = m2.find((x) => x.key === k);
     const meta = a ?? b!;
     const v = variation(a?.value, b?.value);
-    return `<tr><td>${esc(meta.label)}</td><td>${num(a?.value)}</td><td>${num(b?.value)}</td><td>${v.abs != null ? (v.abs > 0 ? '+' : '') + num(v.abs) : '—'}</td><td>${v.pct != null ? num(v.pct, 1) + '%' : '—'}</td><td>${esc(directionReading(meta.direction, v.abs))}${a?.method && b?.method && a.method !== b.method ? ' (métodos diferentes)' : ''}</td></tr>`;
+    return `<tr><td>${esc(meta.label)}</td><td>${num(a?.value)}</td><td>${num(b?.value)}</td><td>${v.abs != null ? (v.abs > 0 ? '+' : '') + num(v.abs) : '-'}</td><td>${v.pct != null ? num(v.pct, 1) + '%' : '-'}</td><td>${esc(directionReading(meta.direction, v.abs))}${a?.method && b?.method && a.method !== b.method ? ' (métodos diferentes)' : ''}</td></tr>`;
   });
   return `<h2>Comparação entre avaliações</h2><p class="muted">Avaliação de referência em ${date(first.date)} e avaliação atual em ${date(last.date)}. Diferenças numéricas não indicam, por si só, melhora ou piora clínica.</p>
 <table><thead><tr><th>Parâmetro</th><th>${date(first.date)}</th><th>${date(last.date)}</th><th>Diferença</th><th>Variação</th><th>Leitura</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="6">Sem parâmetros comparáveis.</td></tr>'}</tbody></table>`;

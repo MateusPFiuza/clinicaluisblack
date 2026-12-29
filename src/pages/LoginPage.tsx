@@ -22,7 +22,7 @@ export function LoginPage() {
   return (
     <div className="grid min-h-full lg:grid-cols-[1.1fr_1fr]">
       <div className="relative hidden flex-col justify-between overflow-hidden bg-brand p-12 text-white lg:flex">
-        <img src="/logo-luis-black.png" alt="Instituto da Voz Luís Black" className="h-20 w-auto self-start object-contain" />
+        <img src="/logo-luis-black.png" alt="Instituto da Voz Luís Black" className="mx-auto h-28 w-auto object-contain" />
         <div className="max-w-lg">
           <div className="mb-3 text-xs uppercase tracking-[0.22em] text-gold">Instituto da Voz Luís Black</div>
           <h1 className="font-serif text-5xl leading-[1.05]">Gestão vocal integrada, da clínica ao palco.</h1>

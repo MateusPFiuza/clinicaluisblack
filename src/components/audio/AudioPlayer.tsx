@@ -73,7 +73,7 @@ export function AudioPlayer({ rec, showAnalysis = true, compact }: { rec: AudioR
               onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); if (audio.current && dur) audio.current.currentTime = ((e.clientX - r.left) / r.width) * dur; }} />
           )}
         </div>
-        <div className="w-20 text-right font-mono text-xs tabular-nums text-muted">{t.toFixed(1)} / {dur ? dur.toFixed(1) : '—'} s</div>
+        <div className="w-20 text-right font-mono text-xs tabular-nums text-muted">{t.toFixed(1)} / {dur ? dur.toFixed(1) : '-'} s</div>
       </div>
       {!compact && (
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
@@ -136,7 +136,7 @@ export function Analysis({ buffer, maxHz = 5000 }: { buffer: AudioBuffer; maxHz?
       <canvas ref={spec} className="h-40 w-full rounded [image-rendering:auto]" />
       <div className="text-xs font-medium">Curva de F0 estimada (pontos cobre) e intensidade relativa em dBFS (linha cinza)</div>
       <canvas ref={curves} width={900} height={110} className="h-[110px] w-full rounded bg-surface" />
-      {summary && <div className="text-xs text-muted">Estimativa: F0 média {summary.mean?.toFixed(1) ?? '—'} Hz (mín. {summary.min?.toFixed(0) ?? '—'}, máx. {summary.max?.toFixed(0) ?? '—'}) · {(summary.voiced * 100).toFixed(0)}% de quadros vozeados.</div>}
+      {summary && <div className="text-xs text-muted">Estimativa: F0 média {summary.mean?.toFixed(1) ?? '-'} Hz (mín. {summary.min?.toFixed(0) ?? '-'}, máx. {summary.max?.toFixed(0) ?? '-'}) · {(summary.voiced * 100).toFixed(0)}% de quadros vozeados.</div>}
       <p className="text-[11px] leading-snug text-pending">Visualização experimental por autocorrelação, sem validação clínica. Não utilizar como medida diagnóstica. Intensidade relativa à escala digital (dBFS), não calibrada em dB SPL. Para jitter, shimmer, HNR, CPP e CPPS, utilize software validado (ex.: Praat) e registre os valores no módulo acústico.</p>
     </div>
   );

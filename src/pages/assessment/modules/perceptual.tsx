@@ -1,4 +1,5 @@
 import { useCollection } from '@/data/store';
+import { DateInput } from '@/components/DateInput';
 import { CAPEV_SENTENCES_BR } from '@/domain/protocols';
 import { CAPEV_PARAMS } from '@/domain/derive';
 import { GrbasiInput, VAS } from '@/components/clinical/inputs';
@@ -19,9 +20,9 @@ export function Perceptivo({ a, patient, d, set, ro }: ModProps) {
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <GrbasiInput values={g.values ?? {}} onChange={(values) => setG({ values })} readOnly={ro} />
           <div className="space-y-3">
-            <Field label="Tipo de amostra vocal"><Select disabled={ro} value={g.sample ?? ''} onChange={(e) => setG({ sample: e.target.value })} placeholder="—" options={['Vogal /a/ sustentada', 'Fala encadeada', 'Fala espontânea', 'Vogal /a/ sustentada e fala encadeada', 'Leitura', 'Contagem de números']} /></Field>
+            <Field label="Tipo de amostra vocal"><Select disabled={ro} value={g.sample ?? ''} onChange={(e) => setG({ sample: e.target.value })} placeholder="-" options={['Vogal /a/ sustentada', 'Fala encadeada', 'Fala espontânea', 'Vogal /a/ sustentada e fala encadeada', 'Leitura', 'Contagem de números']} /></Field>
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Data"><Input type="date" disabled={ro} value={g.date ?? a.date} onChange={(e) => setG({ date: e.target.value })} /></Field>
+              <Field label="Data"><DateInput disabled={ro} value={g.date ?? a.date} onChange={(iso) => setG({ date: iso })} /></Field>
               <Field label="Avaliador"><Input disabled={ro} value={g.rater ?? ''} onChange={(e) => setG({ rater: e.target.value })} /></Field>
             </div>
             <Field label="Gravação associada"><Select disabled={ro} value={g.recordingId ?? ''} onChange={(e) => setG({ recordingId: e.target.value })} placeholder="Nenhuma" options={recOpts} /></Field>
@@ -40,7 +41,7 @@ export function Perceptivo({ a, patient, d, set, ro }: ModProps) {
               <div key={p.key} className="grid items-center gap-2 md:grid-cols-[130px_1fr_auto]">
                 <div className="text-sm font-medium">{p.label}</div>
                 <div className={v.mode === 'NA' ? 'pointer-events-none opacity-30' : ''}><VAS label={p.label} value={v.value} onChange={(value) => upd({ value })} readOnly={ro} /></div>
-                <fieldset disabled={ro}><Segmented size="sm" value={v.mode} onChange={(mode) => upd({ mode })} options={[{ value: 'C', label: 'C', title: 'Consistente' }, { value: 'I', label: 'I', title: 'Intermitente' }, { value: 'NA', label: 'N/A', title: 'Não avaliado', tone: 'muted' }]} /></fieldset>
+                <fieldset disabled={ro}><Segmented size="sm" value={v.mode} onChange={(mode) => upd({ mode })} options={[{ value: 'C', label: 'C', title: 'Consistente' }, { value: 'I', label: 'I', title: 'Intermitente' }, { value: 'NA', label: 'NAv', title: 'Não avaliado', tone: 'muted' }]} /></fieldset>
               </div>
             );
           })}
@@ -69,7 +70,7 @@ export function Perceptivo({ a, patient, d, set, ro }: ModProps) {
         <div className="space-y-2">
           {[['R', 'Rouquidão'], ['A', 'Aspereza'], ['S', 'Soprosidade'], ['A2', 'Astenia'], ['T', 'Tensão'], ['I', 'Instabilidade']].map(([k, l]) => (
             <div key={k} className="flex items-center gap-3"><span className="w-32 text-sm">{l}</span>
-              <fieldset disabled={ro}><Segmented size="sm" value={rs[k]} onChange={(v) => set({ rasati: { ...rs, [k]: v } })} options={[0, 1, 2, 3].map((v) => ({ value: v, label: String(v) })).concat([{ value: 'NA' as any, label: 'N/A' }])} /></fieldset>
+              <fieldset disabled={ro}><Segmented size="sm" value={rs[k]} onChange={(v) => set({ rasati: { ...rs, [k]: v } })} options={[0, 1, 2, 3].map((v) => ({ value: v, label: String(v) })).concat([{ value: 'NA' as any, label: 'NAv' }])} /></fieldset>
             </div>
           ))}
         </div>

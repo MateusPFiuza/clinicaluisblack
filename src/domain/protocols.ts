@@ -157,11 +157,11 @@ export const PROTOCOLS: ProtocolMeta[] = [
     link: pubmed('Moreti Voice Symptom Scale Brazilian version cutoff'),
     purpose: 'Sintomas vocais nos domínios limitação, emocional e físico.', population: 'Adultos.',
     itemCount: 30, itemMin: 0, itemMax: 4, responseScale: '0 (nunca) a 4 (sempre)', scoring: 'soma', range: [0, 120],
-    scoringNote: 'Total = soma dos 30 itens. Domínios registrados conforme a ficha oficial.',
+    scoringNote: 'Total = soma dos 30 itens. Domínios somados conforme o Anexo 1 da versão brasileira.',
     domains: [
-      { key: 'limitacao', label: 'Limitação' },
-      { key: 'emocional', label: 'Emocional' },
-      { key: 'fisico', label: 'Físico' },
+      { key: 'limitacao', label: 'Limitação', items: [1, 2, 4, 5, 6, 8, 9, 14, 16, 17, 20, 23, 24, 25, 27], range: [0, 60] },
+      { key: 'emocional', label: 'Emocional', items: [10, 13, 15, 18, 21, 28, 29, 30], range: [0, 32] },
+      { key: 'fisico', label: 'Físico', items: [3, 7, 11, 12, 19, 22, 26], range: [0, 28] },
     ],
     cutoff: { value: 16, note: 'Ponto de corte descrito para a versão brasileira. Conferir na publicação.' },
     direction: 'maior_pior', validationNote: 'Versão brasileira validada.', ...SELF_COMMON,
@@ -209,7 +209,7 @@ export const PROTOCOLS: ProtocolMeta[] = [
     purpose: 'Frequência e intensidade de oito sensações de desconforto no trato vocal.', population: 'Adultos.',
     itemCount: 8, itemMin: 0, itemMax: 6, responseScale: 'Frequência e intensidade, 0 a 6, avaliadas separadamente',
     scoring: 'edtv', range: [0, 48],
-    scoringNote: 'Escore de frequência e escore de intensidade calculados separadamente (soma de 8 itens cada). Terminologia das sensações deve seguir a versão oficial.',
+    scoringNote: 'Escore de frequência e escore de intensidade calculados separadamente (soma de 8 itens cada).',
     direction: 'maior_pior', validationNote: 'Versão brasileira descrita na literatura.', ...SELF_COMMON, singing: true,
   },
   {
@@ -249,11 +249,11 @@ export const PROTOCOLS: ProtocolMeta[] = [
     reference: 'Moreti F, Rocha C, Borrego MCM, Behlau M. Desvantagem vocal no canto: análise do protocolo Índice de Desvantagem para o Canto Moderno - IDCM. Rev Soc Bras Fonoaudiol. 2011;16(2):146-151.',
     purpose: 'Desvantagem vocal no canto popular/moderno.', population: 'Cantores de estilos populares.',
     itemCount: 30, itemMin: 0, itemMax: 4, responseScale: '0 a 4', scoring: 'soma', range: [0, 120],
-    scoringNote: 'Total = soma dos itens. Subescalas registradas conforme ficha oficial.',
+    scoringNote: 'Total = soma dos itens. Cada subescala soma 10 itens, na ordem da ficha.',
     domains: [
-      { key: 'incapacidade', label: 'Incapacidade' },
-      { key: 'desvantagem', label: 'Desvantagem' },
-      { key: 'defeito', label: 'Defeito' },
+      { key: 'incapacidade', label: 'Incapacidade', items: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], range: [0, 40] },
+      { key: 'desvantagem', label: 'Desvantagem', items: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20], range: [0, 40] },
+      { key: 'defeito', label: 'Defeito', items: [21, 22, 23, 24, 25, 26, 27, 28, 29, 30], range: [0, 40] },
     ],
     direction: 'maior_pior', validationNote: 'Conferir estrutura de subescalas e eventuais pontos de corte.', ...SELF_COMMON, singing: true,
   },
@@ -264,9 +264,9 @@ export const PROTOCOLS: ProtocolMeta[] = [
     purpose: 'Desvantagem vocal no canto erudito.', population: 'Cantores eruditos.',
     itemCount: 30, itemMin: 0, itemMax: 4, responseScale: '0 a 4', scoring: 'soma', range: [0, 120],
     domains: [
-      { key: 'incapacidade', label: 'Incapacidade' },
-      { key: 'desvantagem', label: 'Desvantagem' },
-      { key: 'defeito', label: 'Defeito' },
+      { key: 'incapacidade', label: 'Incapacidade', items: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], range: [0, 40] },
+      { key: 'desvantagem', label: 'Desvantagem', items: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20], range: [0, 40] },
+      { key: 'defeito', label: 'Defeito', items: [21, 22, 23, 24, 25, 26, 27, 28, 29, 30], range: [0, 40] },
     ],
     direction: 'maior_pior', validationNote: 'Conferir estrutura de subescalas.', ...SELF_COMMON, singing: true,
   },
@@ -408,4 +408,4 @@ export const CAPEV_SENTENCES_BR = [
 ];
 
 /** Sensações da EDTV conforme listadas no briefing; conferir terminologia da versão oficial. */
-export const EDTV_ITEMS = ['Ardor', 'Aperto', 'Secura', 'Dor', 'Coceira', 'Sensibilidade', 'Irritação', 'Sensação de bolo na garganta'];
+export const EDTV_ITEMS = ['Queimação', 'Aperto', 'Secura', 'Garganta dolorida', 'Coceira', 'Garganta sensível', 'Garganta irritada', 'Bola na garganta'];

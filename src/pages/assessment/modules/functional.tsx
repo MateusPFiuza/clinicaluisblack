@@ -1,9 +1,9 @@
 import { attemptsStats, szRatio } from '@/domain/scoring';
 import { fmtNum } from '@/lib/format';
-import { Stopwatch, GradeSelect } from '@/components/clinical/inputs';
+import { Stopwatch, GradeSelect, SIGLAS } from '@/components/clinical/inputs';
 import { ChipSelect, Choice, Field, Input, NumberInput, Segmented, Select } from '@/components/ui';
 import { useState } from 'react';
-import { binder, Group, RecordButton, type ModProps } from './common';
+import { binder, FillRest, Group, RecordButton, type ModProps } from './common';
 
 const TASKS = [['a', 'Vogal /a/'], ['i', 'Vogal /i/'], ['u', 'Vogal /u/'], ['s', 'Fonema /s/'], ['z', 'Fonema /z/']] as const;
 
@@ -31,7 +31,7 @@ export function Respiratoria({ a, patient, d, set, ro }: ModProps) {
           {b.select('modo', 'Modo respiratório', ['Nasal', 'Oral', 'Oronasal', 'Não avaliado'])}
           {b.select('cpfa', 'Coordenação pneumofonoarticulatória', ['Adequada', 'Alterada discretamente', 'Alterada moderadamente', 'Alterada intensamente', 'Não avaliado'])}
           {b.select('padraoFala', 'Padrão durante a fala', ['Adequado', 'Uso de ar de reserva', 'Pausas inadequadas', 'Incoordenado', 'Não avaliado'])}
-          {b.select('padraoCanto', 'Padrão durante o canto', ['Adequado', 'Uso de ar de reserva', 'Respirações ruidosas', 'Incoordenado', 'Não avaliado', 'Não se aplica'])}
+          {b.chips('padraoCanto', 'Padrão durante o canto (um ou mais)', ['Adequado', 'Inspiração ruidosa', 'Elevação de ombros', 'Uso de ar de reserva', 'Quebra a frase para respirar', 'Prende o ar antes de emitir', 'Solta ar demais no início', 'Incoordenado', 'Não avaliado', 'Não se aplica'])}
           {b.select('acessoria', 'Recrutamento de musculatura acessória', ['Ausente', 'Discreto', 'Moderado', 'Intenso', 'Não avaliado'])}
           {b.select('controleExp', 'Controle expiratório', ['Adequado', 'Reduzido', 'Não avaliado'])}
           {b.select('sustentacao', 'Sustentação fonatória', ['Adequada', 'Reduzida', 'Instável', 'Não avaliado'])}
@@ -99,13 +99,17 @@ export function Musculoesqueletica({ d, set, ro }: ModProps) {
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-gold/40 bg-gold/5 px-4 py-2 text-xs">Avaliação clínica complementar institucional do PIAV-LB. Não constitui instrumento psicométrico validado.</div>
-      <Group title="Estruturas e funções">
+      <Group title="Estruturas e funções" subtitle={SIGLAS}>
+        <div className="mb-2 flex justify-end">
+          <FillRest ro={ro} label="Marcar o restante como SA" keys={MSK.map(([k]) => k)} filled={(k) => !!items[k]?.grade}
+            onFill={(ks) => set({ items: { ...items, ...Object.fromEntries(ks.map((k) => [k, { ...(items[k] ?? {}), grade: 'Ausência de alteração' }])) } })} />
+        </div>
         <div className="divide-y divide-line/60">
           {MSK.map(([k, lat]) => {
             const it = items[k] ?? {};
             const altered = !!it.grade && !['Ausência de alteração', 'Não avaliado', 'Não se aplica'].includes(it.grade);
             return (
-              <div key={k} className="grid gap-2 py-2.5 lg:grid-cols-[170px_minmax(0,1fr)_170px] lg:items-center">
+              <div key={k} className="grid gap-2 py-2.5 lg:grid-cols-[150px_minmax(0,1fr)] xl:grid-cols-[150px_minmax(0,1fr)_150px] lg:items-center">
                 <div className="text-sm font-medium">{k}</div>
                 <div className="space-y-1.5">
                   <GradeSelect value={it.grade} onChange={(v) => upd(k, { grade: v })} disabled={ro} />
@@ -115,7 +119,7 @@ export function Musculoesqueletica({ d, set, ro }: ModProps) {
                       short={{ 'Bilateral, maior à direita': 'Bilateral > D', 'Bilateral, maior à esquerda': 'Bilateral > E' }} />
                   )}
                 </div>
-                <input disabled={ro} className="input py-1.5 text-xs" placeholder="Observação" value={it.notes ?? ''} onChange={(e) => upd(k, { notes: e.target.value })} aria-label={`Observação: ${k}`} />
+                <input disabled={ro} className="input py-1.5 text-xs lg:col-start-2 xl:col-start-auto" placeholder="Observação" value={it.notes ?? ''} onChange={(e) => upd(k, { notes: e.target.value })} aria-label={`Observação: ${k}`} />
               </div>
             );
           })}

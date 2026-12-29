@@ -6,11 +6,12 @@ import { fmtDate, fmtNum } from '@/lib/format';
 import { NoteInput } from '@/components/clinical/inputs';
 import { Piano, type PianoMode } from '@/components/clinical/Piano';
 import { Choice, Field, Input, Select } from '@/components/ui';
-import { binder, Group, RecordButton, type ModProps } from './common';
+import { binder, FillRest, Group, RecordButton, type ModProps } from './common';
 
 const ADEQ = ['Adequado', 'Parcialmente adequado', 'Inadequado', 'Não avaliado', 'Não se aplica'];
-const ADEQ_SHORT = { 'Parcialmente adequado': 'Parcial', 'Não avaliado': 'N/A' };
-const PARAMS = ['Afinação', 'Precisão melódica', 'Estabilidade tonal', 'Emissão dos graves', 'Emissão dos médios', 'Emissão dos agudos', 'Transições entre registros', 'Projeção vocal', 'Controle de intensidade', 'Coordenação respiratória', 'Sustentação vocal', 'Agilidade vocal', 'Legato', 'Staccato', 'Vibrato', 'Articulação no canto', 'Dificuldade articulatória', 'Homogeneidade tímbrica', 'Flexibilidade vocal', 'Resistência vocal', 'Esforço durante o canto', 'Expressividade', 'Adequação estilística', 'Controle dinâmico', 'Precisão rítmica observada', 'Recuperação após uso vocal'];
+const ADEQ_SHORT = { 'Parcialmente adequado': 'Parcial', 'Não avaliado': 'NAv', 'Não se aplica': 'NSA' };
+const PARAMS = ['Afinação', 'Precisão melódica', 'Estabilidade tonal', 'Emissão dos graves', 'Emissão dos médios', 'Emissão dos agudos', 'Transições entre registros', 'Projeção vocal', 'Controle de intensidade', 'Coordenação respiratória', 'Sustentação vocal', 'Agilidade vocal', 'Legato', 'Staccato', 'Vibrato', 'Articulação no canto', 'Homogeneidade tímbrica', 'Flexibilidade vocal', 'Resistência vocal', 'Expressividade', 'Adequação estilística', 'Controle dinâmico', 'Precisão rítmica observada', 'Recuperação após uso vocal'];
+const EFFORT = ['Ausente', 'Discreto', 'Moderado', 'Intenso', 'Não avaliado'];
 const RESOURCES = ['Voz de peito', 'Voz de cabeça', 'Voz mista', 'Falsete', 'Belting', 'Twang', 'Melismas', 'Runs', 'Riffs', 'Drives', 'Distorções vocais', 'Efeitos vocais', 'Pianíssimo', 'Forte', 'Crescendo', 'Decrescendo', 'Messa di voce'];
 const TASKS = ['Escalas ascendentes', 'Escalas descendentes', 'Glissandos', 'Arpejos', 'Sustentação de notas', 'Mudanças de intensidade', 'Transição de registros', 'Vocalizes', 'Trechos de repertório', 'Performance musical completa'];
 
@@ -43,6 +44,7 @@ export function VozCantada({ a, patient, d, set, ro, a4 }: ModProps) {
       </Group>
 
       <Group title="Extensão vocal e tessitura" subtitle="Notação científica (C4 = dó central)">
+        <p className="mb-3 text-xs text-muted"><b>Extensão:</b> da nota mais grave à mais aguda que a pessoa consegue emitir, mesmo sem qualidade musical. <b>Tessitura confortável:</b> a faixa em que canta com conforto, boa qualidade e sem esforço.</p>
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <Field label="Nota mais grave"><NoteInput value={rg.lowest} onChange={(v) => setR('lowest', v)} a4={a4} readOnly={ro} /></Field>
           <Field label="Nota mais aguda"><NoteInput value={rg.highest} onChange={(v) => setR('highest', v)} a4={a4} readOnly={ro} /></Field>
@@ -52,16 +54,22 @@ export function VozCantada({ a, patient, d, set, ro, a4 }: ModProps) {
           <Field label="Segunda passagem"><NoteInput value={rg.passage2} onChange={(v) => setR('passage2', v)} a4={a4} readOnly={ro} /></Field>
         </div>
         <div className="my-4 grid gap-3 rounded-xl bg-surface2 p-4 sm:grid-cols-4">
-          <Stat label="Extensão total" v={total ? `${total.semitones} st` : '—'} sub={total ? `${fmtNum(total.octaves)} oitavas` : ''} />
-          <Stat label="Frequências" v={total ? `${fmtNum(total.lowHz, 1)} a ${fmtNum(total.highHz, 1)} Hz` : '—'} />
-          <Stat label="Tessitura confortável" v={comf ? `${comf.semitones} st` : '—'} sub={comf ? `${fmtNum(comf.lowHz, 1)} a ${fmtNum(comf.highHz, 1)} Hz` : ''} />
+          <Stat label="Extensão total" v={total ? `${total.semitones} st` : '-'} sub={total ? `${fmtNum(total.octaves)} oitavas` : ''} />
+          <Stat label="Frequências" v={total ? `${fmtNum(total.lowHz, 1)} a ${fmtNum(total.highHz, 1)} Hz` : '-'} />
+          <Stat label="Tessitura confortável" v={comf ? `${comf.semitones} st` : '-'} sub={comf ? `${fmtNum(comf.lowHz, 1)} a ${fmtNum(comf.highHz, 1)} Hz` : ''} />
           <Stat label="Referência" v={`A4 = ${a4} Hz`} sub="Configurável" />
         </div>
         {(rg.highest && rg.lowest && !total) && <p className="mb-2 text-xs text-patho">A nota mais aguda deve ser superior à mais grave.</p>}
         <Piano marks={marks} onMark={onMark} a4={a4} readOnly={ro} compareMarks={pr ? { lowest: pr.lowest, highest: pr.highest } : undefined} />
         {prev && <p className="mt-1 text-[11px] text-muted">Linha cobre: extensão registrada em {fmtDate(prev.date)}.</p>}
+        {(rg.passage1 || rg.passage2) && (
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {binder(rg, (v) => set({ range: v }), ro).chips('passageHow', 'Como passa pela região', ['Suave', 'Quebra audível', 'Mudança brusca de timbre', 'Aumento de esforço', 'Perda de intensidade', 'Evita a região'])}
+            {binder(rg, (v) => set({ range: v }), ro).select('passageDir', 'Quando aparece', ['Subindo', 'Descendo', 'Ambas'])}
+          </div>
+        )}
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          {binder(rg, (v) => set({ range: v }), ro).text('otherTransitions', 'Outras transições identificadas')}
+          {binder(rg, (v) => set({ range: v }), ro).text('otherTransitions', 'Outras notas de quebra ou transição')}
           {binder(rg, (v) => set({ range: v }), ro).text('registers', 'Registros utilizados')}
           {binder(rg, (v) => set({ range: v }), ro).text('classification', 'Classificação vocal (quando pertinente)')}
           {binder(rg, (v) => set({ range: v }), ro).text('key', 'Tonalidade habitual')}
@@ -70,6 +78,13 @@ export function VozCantada({ a, patient, d, set, ro, a4 }: ModProps) {
       </Group>
 
       <Group title="Parâmetros gerais" defaultOpen={false}>
+        <div className="mb-3 grid gap-3 md:grid-cols-2">
+          <Field group label="Esforço percebido pelo avaliador durante o canto"><Choice ariaLabel="Esforço durante o canto" disabled={ro} value={params['Esforço durante o canto']} onChange={(v) => set({ params: { ...params, 'Esforço durante o canto': v } })} options={EFFORT} /></Field>
+        </div>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] text-muted">NAv: não avaliado · NSA: não se aplica</span>
+          <FillRest ro={ro} keys={PARAMS} filled={(k) => !!params[k]} label="Marcar o restante como Adequado" onFill={(ks) => set({ params: { ...params, ...Object.fromEntries(ks.map((k) => [k, 'Adequado'])) } })} />
+        </div>
         <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
           {PARAMS.map((p) => (
             <div key={p} className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-1.5">
@@ -92,9 +107,9 @@ export function VozCantada({ a, patient, d, set, ro, a4 }: ModProps) {
                 return (
                   <tr key={r} className="border-t border-line/60">
                     <td className="py-1.5 pr-2">{r}</td>
-                    <td className="w-48 pr-2"><Choice compact ariaLabel={`Presença: ${r}`} disabled={ro} value={v.present} onChange={(x) => u({ present: x })} options={['Presente', 'Ausente', 'Não avaliado']} short={{ 'Não avaliado': 'N/A' }} /></td>
+                    <td className="w-48 pr-2"><Choice compact ariaLabel={`Presença: ${r}`} disabled={ro} value={v.present} onChange={(x) => u({ present: x })} options={['Presente', 'Ausente', 'Não avaliado']} short={{ 'Não avaliado': 'NAv' }} /></td>
                     <td className="pr-2"><input disabled={ro || v.present !== 'Presente'} className="input py-1 text-xs" value={v.purpose ?? ''} onChange={(e) => u({ purpose: e.target.value })} /></td>
-                    <td className="w-64">{v.present === 'Presente' ? <Choice compact ariaLabel={`Qualidade: ${r}`} disabled={ro} value={v.quality} onChange={(x) => u({ quality: x })} options={['Eficiente', 'Parcialmente eficiente', 'Com esforço', 'Não avaliado']} short={{ 'Parcialmente eficiente': 'Parcial', 'Não avaliado': 'N/A' }} /> : <span className="text-xs text-muted">—</span>}</td>
+                    <td className="w-64">{v.present === 'Presente' ? <Choice compact ariaLabel={`Qualidade: ${r}`} disabled={ro} value={v.quality} onChange={(x) => u({ quality: x })} options={['Eficiente', 'Parcialmente eficiente', 'Com esforço', 'Não avaliado']} short={{ 'Parcialmente eficiente': 'Parcial', 'Não avaliado': 'NAv' }} /> : <span className="text-xs text-muted">-</span>}</td>
                   </tr>
                 );
               })}

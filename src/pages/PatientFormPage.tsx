@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { DateInput } from '@/components/DateInput';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Camera, Save, Trash2 } from 'lucide-react';
 import { store, useRecord } from '@/data/store';
@@ -34,13 +35,14 @@ export default function PatientFormPage() {
     if (p.cpf && !cpfValid(p.cpf)) e.cpf = 'CPF inválido.';
     if (p.email && !/^\S+@\S+\.\S+$/.test(p.email)) e.email = 'E-mail inválido.';
     if (p.birthDate && p.birthDate > todayISO()) e.birthDate = 'Data futura.';
+    if (document.querySelector('[data-date-incomplete]')) e.dates = 'Complete ou apague a data que ficou pela metade.';
     if (age !== null && age < 18 && !p.guardian?.trim()) e.guardian = 'Paciente menor de idade: informe o responsável legal.';
     setErrors(e);
     return !Object.keys(e).length;
   }
 
   async function save() {
-    if (!validate()) return toast('Revise os campos destacados.', 'error');
+    if (!validate()) return toast(document.querySelector('[data-date-incomplete]') ? 'Há uma data incompleta. Complete ou apague antes de salvar.' : 'Revise os campos destacados.', 'error');
     try {
       const rec = await store.save('patients', { ...p, fullName: p.fullName!.trim() } as Patient);
       if (!existing && can(store.user?.role, 'write', 'classifications')) {
@@ -91,7 +93,7 @@ export default function PatientFormPage() {
             <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <Field label="Nome completo" required className="sm:col-span-2" hint={errors.fullName}><Input value={p.fullName ?? ''} onChange={(e) => set('fullName', e.target.value)} aria-invalid={!!errors.fullName} /></Field>
               <Field label="Nome social"><Input value={p.socialName ?? ''} onChange={(e) => set('socialName', e.target.value)} /></Field>
-              <Field label="Data de nascimento" hint={errors.birthDate ?? (age !== null ? `${age} anos` : undefined)}><Input type="date" value={p.birthDate ?? ''} onChange={(e) => set('birthDate', e.target.value)} /></Field>
+              <Field label="Data de nascimento" hint={errors.birthDate ?? (age !== null ? `${age} anos` : undefined)}><DateInput birth value={p.birthDate ?? ''} onChange={(iso) => set('birthDate', iso)} /></Field>
               <Field group label="Sexo" info="Registre apenas quando clinicamente pertinente." className="sm:col-span-2"><Choice ariaLabel="Sexo" value={p.sex ?? ''} onChange={(v) => set('sex', v)} options={['Feminino', 'Masculino', 'Intersexo', 'Prefere não informar']} /></Field>
               <Field label="Gênero"><Input value={p.gender ?? ''} onChange={(e) => set('gender', e.target.value)} placeholder="Quando pertinente" /></Field>
               <Field label="Pronomes"><Input value={p.pronouns ?? ''} onChange={(e) => set('pronouns', e.target.value)} placeholder="Ex.: ela/dela" /></Field>
@@ -110,7 +112,7 @@ export default function PatientFormPage() {
             </Field>
             <Field label="E-mail" hint={errors.email}><Input type="email" value={p.email ?? ''} onChange={(e) => set('email', e.target.value)} /></Field>
             <Field label="Cidade"><Input value={p.city ?? ''} onChange={(e) => set('city', e.target.value)} /></Field>
-            <Field label="Estado"><Select value={p.state ?? ''} onChange={(e) => set('state', e.target.value)} placeholder="—" options={UFS} /></Field>
+            <Field label="Estado"><Select value={p.state ?? ''} onChange={(e) => set('state', e.target.value)} placeholder="-" options={UFS} /></Field>
             <Field label="Responsável legal" hint={errors.guardian ?? 'Quando aplicável.'}><Input value={p.guardian ?? ''} onChange={(e) => set('guardian', e.target.value)} /></Field>
             <Field label="Contato de emergência"><Input value={p.emergencyContact ?? ''} onChange={(e) => set('emergencyContact', e.target.value)} placeholder="Opcional" /></Field>
           </div>
@@ -118,10 +120,10 @@ export default function PatientFormPage() {
 
         <Section title="Atendimento">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Primeiro atendimento"><Input type="date" value={p.firstVisit ?? ''} onChange={(e) => set('firstVisit', e.target.value)} /></Field>
+            <Field label="Primeiro atendimento"><DateInput value={p.firstVisit ?? ''} onChange={(iso) => set('firstVisit', iso)} /></Field>
             <Field label="Profissional responsável"><Select value={p.professionalId ?? ''} onChange={(e) => set('professionalId', e.target.value)} placeholder="Selecione" options={pros.filter((x) => isClinician(x.role)).map((x) => ({ value: x.id, label: x.name }))} /></Field>
             <Field label="Origem do encaminhamento"><Input value={p.referralSource ?? ''} onChange={(e) => set('referralSource', e.target.value)} /></Field>
-            <Field label="Próximo retorno"><Input type="date" value={p.nextReturn ?? ''} onChange={(e) => set('nextReturn', e.target.value)} /></Field>
+            <Field label="Próximo retorno"><DateInput value={p.nextReturn ?? ''} onChange={(iso) => set('nextReturn', iso)} /></Field>
             <Field label="Situação do acompanhamento"><Select value={p.status} onChange={(e) => set('status', e.target.value as any)} options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))} /></Field>
             <Field group label="Demanda vocal" className="sm:col-span-2"><Choice ariaLabel="Demanda vocal" value={p.vocalDemand ?? ''} onChange={(v) => set('vocalDemand', (v || undefined) as any)} options={Object.keys(DEMAND_LABEL)} short={DEMAND_LABEL} /></Field>
             <Field group label="Uso vocal principal" className="sm:col-span-2"><Choice ariaLabel="Uso vocal principal" value={p.voiceUse ?? ''} onChange={(v) => set('voiceUse', (v || undefined) as any)} options={Object.keys(VOICE_USE_LABEL)} short={VOICE_USE_LABEL} /></Field>

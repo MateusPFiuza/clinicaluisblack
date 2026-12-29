@@ -101,7 +101,7 @@ export function Layout() {
   );
 
   return (
-    <div className="flex h-full">
+    <div className="flex min-h-screen">
       <div className="no-print sticky top-0 hidden h-screen shrink-0 lg:block">{sidebar}</div>
       {mobile && (
         <div className="no-print fixed inset-0 z-40 flex lg:hidden">

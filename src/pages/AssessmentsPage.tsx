@@ -52,7 +52,7 @@ export default function AssessmentsPage() {
                       <td className="px-4 py-3"><div className="flex items-center gap-2"><Avatar name={p?.fullName ?? '?'} size={28} />{p?.fullName}</div></td>
                       <td className="px-4 py-3">{ASSESSMENT_TYPE_LABEL[a.type]}</td>
                       <td className="px-4 py-3"><Badge tone={['concluida', 'retificada'].includes(a.status) ? 'healthy' : 'pending'}>{ASSESSMENT_STATUS_LABEL[a.status]}</Badge></td>
-                      <td className="px-4 py-3">{a.finalClassification ? <ClassificationBadge value={a.finalClassification} /> : '—'}</td>
+                      <td className="px-4 py-3">{a.finalClassification ? <ClassificationBadge value={a.finalClassification} /> : '-'}</td>
                       <td className="px-4 py-3 text-xs">{proName(a.professionalId)}</td>
                       <td className="px-4 py-3 tabular-nums text-xs">{done}/{a.modules.length}</td>
                     </tr>

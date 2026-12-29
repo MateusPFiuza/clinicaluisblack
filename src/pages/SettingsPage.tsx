@@ -197,7 +197,7 @@ function Audit() {
       {list.length === 0 ? <Empty title="Sem registros" /> : (
         <div className="max-h-[70vh] overflow-auto"><table className="w-full text-sm">
           <thead className="sticky top-0 bg-surface2 text-left text-xs text-muted"><tr>{['Data e hora', 'Usuário', 'Ação', 'Entidade', 'Detalhe'].map((h) => <th key={h} className="px-4 py-2 font-medium">{h}</th>)}</tr></thead>
-          <tbody className="divide-y divide-line">{list.slice(0, 500).map((l) => <tr key={l.id}><td className="whitespace-nowrap px-4 py-2 tabular-nums">{fmtDateTime(l.at)}</td><td className="px-4 py-2">{l.userName ?? '—'}</td><td className="px-4 py-2"><Badge>{l.action}</Badge></td><td className="px-4 py-2 text-xs">{l.entity}</td><td className="px-4 py-2 text-xs text-muted">{l.detail}</td></tr>)}</tbody>
+          <tbody className="divide-y divide-line">{list.slice(0, 500).map((l) => <tr key={l.id}><td className="whitespace-nowrap px-4 py-2 tabular-nums">{fmtDateTime(l.at)}</td><td className="px-4 py-2">{l.userName ?? '-'}</td><td className="px-4 py-2"><Badge>{l.action}</Badge></td><td className="px-4 py-2 text-xs">{l.entity}</td><td className="px-4 py-2 text-xs text-muted">{l.detail}</td></tr>)}</tbody>
         </table></div>
       )}
     </Card>

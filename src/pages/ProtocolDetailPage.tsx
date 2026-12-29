@@ -2,7 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, Lock, Plus, Trash2, Unlock } from 'lucide-react';
 import { store, useCollection, useCurrentUser, useRecord } from '@/data/store';
-import { canSee } from '@/domain/permissions';
+import { useSettings } from '@/data/hooks';
+import { ITEM_TEXTS, itemTexts } from '@/domain/itemTexts';
+import { can, canSee } from '@/domain/permissions';
 import type { CustomProtocol, CustomProtocolField } from '@/domain/types';
 import { AUTH_LABEL, KIND_LABEL, PROTOCOL_BY_ID, PROTOCOL_CATEGORIES, type ProtocolMeta } from '@/domain/protocols';
 import { computeInstrument, type InstrumentEntry } from '@/domain/scoring';
@@ -34,7 +36,7 @@ function BuiltIn({ p }: { p: ProtocolMeta }) {
       {p.kind === 'pendente_investigacao' && <div className="mb-4"><Notice tone="warn" title="Instrumento pendente de investigação">A existência, autoria, versão e validação deste instrumento não foram confirmadas. Ele não deve ser utilizado clinicamente até a conferência documental.</Notice></div>}
       {p.kind === 'institucional' && <div className="mb-4"><Notice tone="info">Formulário clínico institucional do PIAV-LB. Não é instrumento psicométrico validado.</Notice></div>}
       <Card>
-        <CardHeader title="Ficha técnica" action={<div className="flex gap-1">{p.verification === 'pendente' ? <Badge tone="pending">Referência a conferir</Badge> : <Badge tone="healthy">Conferido</Badge>}<Badge>{KIND_LABEL[p.kind]}</Badge></div>} />
+        <CardHeader title="Ficha técnica" action={<div className="flex flex-wrap justify-end gap-1">{p.verification === 'pendente' ? <Badge tone="pending">Referência a conferir</Badge> : <Badge tone="healthy">Conferido</Badge>}<Badge>{KIND_LABEL[p.kind]}</Badge></div>} />
         <div className="px-5 py-2">
           <Row label="Finalidade">{p.purpose}</Row>
           <Row label="População">{p.population}</Row>
@@ -57,6 +59,7 @@ function BuiltIn({ p }: { p: ProtocolMeta }) {
           <Row label="Reprodução">{AUTH_LABEL[p.authorization]}</Row>
         </div>
       </Card>
+      {!!p.itemCount && p.selfReport && p.scoring !== 'edtv' && <ItemsCard key={p.id} p={p} />}
       <Card className="mt-5">
         <CardHeader title="Aplicações registradas" subtitle={`${uses.length} aplicações visíveis ao seu perfil`} />
         {uses.length === 0 ? <Empty title="Nenhuma aplicação" /> : (
@@ -64,6 +67,43 @@ function BuiltIn({ p }: { p: ProtocolMeta }) {
         )}
       </Card>
     </div>
+  );
+}
+
+/** Perguntas exibidas na avaliação e no link do paciente. */
+function ItemsCard({ p }: { p: ProtocolMeta }) {
+  const settings = useSettings();
+  const user = useCurrentUser();
+  const toast = useToast();
+  const items = itemTexts(p.id, settings);
+  const src = settings.instrumentItems?.[p.id]?.length ? undefined : ITEM_TEXTS[p.id];
+  const [text, setText] = useState<string | null>(null);
+  const lines = (text ?? '').split('\n').map((l) => l.replace(/^\s*\d{1,2}\s*[.)-]\s*/, '').trim()).filter(Boolean);
+  const right = lines.length === p.itemCount;
+  async function save(v?: string[]) {
+    const all = { ...(settings.instrumentItems ?? {}) };
+    if (v) all[p.id] = v; else delete all[p.id];
+    try { await store.save('settings', { ...settings, instrumentItems: all }, { detail: `Perguntas do ${p.acronym}` }); setText(null); toast('Perguntas atualizadas.'); } catch (e: any) { toast(e.message, 'error'); }
+  }
+  return (
+    <Card className="mt-5">
+      <CardHeader title="Perguntas" subtitle={items ? 'Aparecem na avaliação e no link enviado ao paciente.' : 'Ainda não cadastradas: a avaliação mostra só o número do item.'}
+        action={can(user?.role, 'write', 'settings') && text === null && <button className="btn-outline" onClick={() => setText((items ?? []).join('\n'))}>{items ? 'Editar' : 'Incluir perguntas'}</button>} />
+      <div className="space-y-3 px-5 py-4">
+        {text !== null ? (<>
+          <p className="text-sm text-muted">Cole as {p.itemCount} perguntas da ficha oficial, uma por linha e na ordem original. Copie sem adaptar: mudar o texto invalida a pontuação. Confirme se a clínica pode reproduzir o instrumento.</p>
+          <TextArea className="min-h-[260px]" value={text} onChange={(e) => setText(e.target.value)} aria-label="Perguntas, uma por linha" />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={right ? 'text-xs text-healthy' : 'text-xs text-pending'}>{lines.length} de {p.itemCount} perguntas</span>
+            <span className="flex-1" />
+            {settings.instrumentItems?.[p.id] && <button className="btn-ghost text-patho" onClick={() => save()}>Remover cadastro</button>}
+            <button className="btn-outline" onClick={() => setText(null)}>Cancelar</button>
+            <button className="btn-primary" disabled={!right} onClick={() => save(lines)}>Salvar</button>
+          </div>
+        </>) : items ? <ol className="list-decimal space-y-1 pl-6 text-sm">{items.map((t, i) => <li key={i}>{t}</li>)}</ol> : <p className="text-sm text-muted">{can(user?.role, 'write', 'settings') ? 'Use Incluir perguntas para colar o texto da ficha oficial.' : 'Peça ao administrador para incluir.'}</p>}
+        {text === null && src && <p className="text-xs text-muted">Fonte: <a className="text-gold underline" href={src.url} target="_blank" rel="noreferrer noopener">{src.source}</a></p>}
+      </div>
+    </Card>
   );
 }
 

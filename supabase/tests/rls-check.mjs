@@ -21,6 +21,7 @@ await db.exec(fs.readFileSync(new URL('../migrations/0003_admin_cadastro.sql', i
 await db.exec(fs.readFileSync(new URL('../migrations/0004_fono_admin.sql', import.meta.url),'utf8'));
 await db.exec(fs.readFileSync(new URL('../migrations/0004_fono_admin.sql', import.meta.url),'utf8')); // idempotência
 await db.exec(fs.readFileSync(new URL('../migrations/0005_vinculo_por_email.sql', import.meta.url),'utf8'));
+for (let i = 0; i < 2; i++) await db.exec(fs.readFileSync(new URL('../migrations/0006_link_paciente.sql', import.meta.url),'utf8'));
 const org = '11111111-1111-1111-1111-111111111111';
 const fonoUid = '22222222-2222-2222-2222-222222222222';
 const secUid = '33333333-3333-3333-3333-333333333333';
@@ -28,7 +29,7 @@ const admUid = '44444444-4444-4444-4444-444444444444';
 const respUid = '55555555-5555-5555-5555-555555555555';
 await db.exec(`insert into organizations(id,name) values ('${org}','Teste');
 insert into professionals(id,organization_id,auth_user_id,role,data) values ('f1','${org}','${fonoUid}','fono','{"name":"F"}'),('s1','${org}','${secUid}','secretaria','{"name":"S"}'),('ad1','${org}','${admUid}','admin','{"name":"A"}'),('r1','${org}','${respUid}','fono_admin','{"name":"R"}');`);
-await db.exec(`create role app_user; grant all on all tables in schema public to app_user; grant usage on schema auth, storage to app_user; grant all on all tables in schema auth to app_user; grant all on all tables in schema storage to app_user; grant authenticated to app_user; grant usage on all sequences in schema storage to app_user;`);
+await db.exec(`create role app_user; grant all on all tables in schema public to app_user; revoke all on patient_links from app_user; grant usage on schema auth, storage to app_user; grant all on all tables in schema auth to app_user; grant all on all tables in schema storage to app_user; grant authenticated to app_user; grant usage on all sequences in schema storage to app_user;`);
 const as = async (uid, sql) => { await db.exec(`reset role; update auth.cur set uid='${uid}'; set role app_user;`); try { const r = await db.query(sql); return r.rows; } catch (e) { return 'ERR: ' + e.message; } finally { await db.exec('reset role'); } };
 const deriv = JSON.stringify({ id:'a1', status:'concluida', date:'2026-01-02', _derived:{ scores:[{key:'idv:total',label:'IDV total',group:'Autoavaliação',value:44,direction:'maior_pior'}], acoustic:[], aerodynamic:[], range:{lowest:48,highest:72} } });
 console.log('fono insere paciente', await as(fonoUid, `insert into patients(id,organization_id,data) values ('p1','${org}','{"fullName":"X"}') returning id`));
@@ -67,3 +68,33 @@ console.log('secretaria contador', await as(secUid, `select next_report_counter(
 console.log('anônimo lê pacientes', await as('00000000-0000-0000-0000-000000000000', `select id from patients`));
 console.log('storage fono', await as(fonoUid, `insert into storage.objects(bucket_id,name) values ('clinical-files','${org}/rec/1.wav') returning name`));
 console.log('storage secretaria', await as(secUid, `select name from storage.objects`));
+
+// --- Link do paciente (0006) ---
+const crypto = await import('crypto');
+const tok = 'A'.repeat(43), tok2 = 'B'.repeat(43);
+const h = (t) => crypto.createHash('sha256').update(t).digest('hex');
+const form = JSON.stringify([{ id: 'x', min: 0, max: 4, questions: [{ text: 'a' }, { text: 'b' }] }]);
+const mk = (id, t, exp = "now() + interval '7 days'", pat = 'p1') => `insert into patient_links(id,organization_id,patient_id,assessment_id,token_hash,form,expires_at) values ('${id}','${org}','${pat}','a2','${h(t)}','${form}',${exp}) returning status`;
+const anon = async (sql) => { await db.exec(`reset role; update auth.cur set uid=null; set role anon;`); try { return (await db.query(sql)).rows; } catch (e) { return 'ERR: ' + e.message; } finally { await db.exec('reset role'); } };
+const check = (name, got, ok) => { console.log(ok ? 'OK  ' : 'FALHOU', 'link:', name, JSON.stringify(got)); if (!ok) process.exitCode = 1; };
+let r = await as(fonoUid, mk('l1', tok)); check('fono cria', r, r[0]?.status === 'pendente');
+r = await as(secUid, mk('l9', 'C'.repeat(43))); check('secretaria não cria', r, String(r).startsWith('ERR'));
+r = await as(fonoUid, mk('l9', 'C'.repeat(43), undefined, 'p2')); check('paciente trocado bloqueado', r, String(r).startsWith('ERR'));
+r = await as(fonoUid, mk('l9', 'C'.repeat(43), "now() + interval '90 days'")); check('prazo longo bloqueado', r, String(r).startsWith('ERR'));
+r = await as(fonoUid, `update patient_links set answers='{}' where id='l1'`); check('equipe não altera respostas', r, String(r).startsWith('ERR'));
+r = await as(fonoUid, `update patient_links set status='importado' where id='l1'`); check('não importa sem resposta', r, String(r).startsWith('ERR'));
+r = await as(secUid, `select id from patient_links`); check('secretaria não lê', r, r.length === 0);
+r = await anon(`select * from patient_links`); check('visitante não lê a tabela', r, String(r).startsWith('ERR'));
+r = await anon(`select patient_link_open('${tok}') o`); check('visitante abre pelo código', r, r[0]?.o.status === 'pendente' && !JSON.stringify(r).includes('p1'));
+r = await anon(`select patient_link_open('${'Z'.repeat(43)}') o`); check('código errado', r, r[0]?.o.status === 'invalido');
+r = await anon(`select patient_link_submit('${tok}','{"x":[1,9]}',true) o`); check('fora da escala', r, String(r).startsWith('ERR'));
+r = await anon(`select patient_link_submit('${tok}','{"x":[1]}',true) o`); check('quantidade errada', r, String(r).startsWith('ERR'));
+r = await anon(`select patient_link_submit('${tok}','{"x":[1,2]}',false) o`); check('sem ciência', r, String(r).startsWith('ERR'));
+r = await anon(`select patient_link_submit('${tok}','{"x":[1,null],"y":[3]}',true) o`); check('envia', r, r[0]?.o.status === 'enviado');
+r = await anon(`select patient_link_submit('${tok}','{"x":[4,4]}',true) o`); check('segundo envio recusado', r, r[0]?.o.status === 'respondido');
+r = await anon(`select patient_link_open('${tok}') o`); check('não mostra respostas', r, r[0]?.o.status === 'respondido' && !r[0].o.form);
+r = await as(fonoUid, `select answers from patient_links where id='l1'`); check('fono lê respostas limpas', r, JSON.stringify(r[0]?.answers) === '{"x":[1,null]}');
+r = await as(fonoUid, `update patient_links set status='importado' where id='l1' returning status`); check('fono importa', r, r[0]?.status === 'importado');
+await as(fonoUid, mk('l2', tok2, "now() - interval '1 minute'"));
+r = await anon(`select patient_link_submit('${tok2}','{"x":[1,2]}',true) o`); check('expirado', r, r[0]?.o.status === 'expirado');
+r = await as(fonoUid, `update patient_links set status='cancelado' where id='l2' returning status`); check('fono cancela', r, r[0]?.status === 'cancelado');

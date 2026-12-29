@@ -5,16 +5,19 @@ import { GRBASI_KEYS, GRBASI_LABEL, grbasiString, type GrbasiKey } from '@/domai
 import { midiToFreq, midiToNote, noteToMidi } from '@/domain/music';
 import { Choice, Segmented } from '../ui';
 
+/** "Ausência de alteração" é o valor gravado desde a primeira versão; na tela aparece como SA. */
 export const GRADES = ['Ausência de alteração', 'Alteração discreta', 'Alteração moderada', 'Alteração intensa', 'Não avaliado', 'Não se aplica'];
 
 const GRADE_SHORT: Record<string, string> = {
-  'Ausência de alteração': 'Ausente', 'Alteração discreta': 'Discreta', 'Alteração moderada': 'Moderada',
-  'Alteração intensa': 'Intensa', 'Não avaliado': 'N/A', 'Não se aplica': 'Não se aplica',
+  'Ausência de alteração': 'SA', 'Alteração discreta': 'Discreta', 'Alteração moderada': 'Moderada',
+  'Alteração intensa': 'Intensa', 'Não avaliado': 'NAv', 'Não se aplica': 'NSA',
 };
+
+export const SIGLAS = 'SA: sem alteração, dentro dos padrões de normalidade · NAv: não avaliado · NSA: não se aplica';
 
 /** Gradação em botões compactos; o valor gravado continua sendo o rótulo completo. */
 export function GradeSelect({ value, onChange, disabled }: { value?: string; onChange: (v: string) => void; disabled?: boolean }) {
-  return <Choice compact options={GRADES} short={GRADE_SHORT} value={value} onChange={onChange} disabled={disabled} ariaLabel="Achado" />;
+  return <Choice compact options={GRADES} short={GRADE_SHORT} value={value} onChange={onChange} disabled={disabled} ariaLabel="Achado" titles={{ 'Ausência de alteração': 'Sem alteração, dentro dos padrões de normalidade' }} />;
 }
 
 export function GrbasiInput({ values, onChange, readOnly }: { values: Partial<Record<GrbasiKey, any>>; onChange: (v: Partial<Record<GrbasiKey, any>>) => void; readOnly?: boolean }) {
@@ -26,13 +29,13 @@ export function GrbasiInput({ values, onChange, readOnly }: { values: Partial<Re
           <fieldset disabled={readOnly}>
             <Segmented ariaLabel={GRBASI_LABEL[k]} value={values[k]} onChange={(v) => onChange({ ...values, [k]: v })} options={[
               { value: 0, label: '0', title: 'Ausente' }, { value: 1, label: '1', title: 'Discreto' }, { value: 2, label: '2', title: 'Moderado' },
-              { value: 3, label: '3', title: 'Intenso' }, { value: 'NA', label: 'N/A', title: 'Não avaliado', tone: 'muted' },
+              { value: 3, label: '3', title: 'Intenso' }, { value: 'NA', label: 'NAv', title: 'Não avaliado', tone: 'muted' },
             ]} />
           </fieldset>
         </div>
       ))}
       <div className="mt-3 inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 font-mono text-lg tracking-wider text-gold">{grbasiString(values)}</div>
-      <div className="text-[11px] text-muted">0 ausente · 1 discreto · 2 moderado · 3 intenso · N/A não avaliado. Não há escore total somado.</div>
+      <div className="text-[11px] text-muted">0 ausente · 1 discreto · 2 moderado · 3 intenso · NAv não avaliado. Não há escore total somado.</div>
     </div>
   );
 }
@@ -86,7 +89,7 @@ export function VAS({ value, onChange, label, readOnly }: { value?: number | nul
           </>
         )}
       </div>
-      <input type="number" min={0} max={100} className="input w-16 px-2 text-center tabular-nums" value={value ?? ''} disabled={readOnly} placeholder="—"
+      <input type="number" min={0} max={100} className="input w-16 px-2 text-center tabular-nums" value={value ?? ''} disabled={readOnly} placeholder="-"
         onChange={(e) => onChange(e.target.value === '' ? null : Math.max(0, Math.min(100, Number(e.target.value))))} aria-label={`${label} (valor)`} />
     </div>
   );

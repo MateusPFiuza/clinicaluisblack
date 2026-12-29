@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { DateInput } from '@/components/DateInput';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import {
@@ -274,7 +275,7 @@ function ConsentsCard({ patientId, compact }: { patientId: string; compact?: boo
         {edit && <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Finalidade" className="sm:col-span-2"><Select value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value as ConsentKind })} options={Object.entries(CONSENT_LABEL).map(([value, label]) => ({ value, label }))} /></Field>
           <Field label="Decisão"><Select value={edit.granted ? 'sim' : 'nao'} onChange={(e) => setEdit({ ...edit, granted: e.target.value === 'sim' })} options={[{ value: 'sim', label: 'Concedido' }, { value: 'nao', label: 'Recusado' }]} /></Field>
-          <Field label="Data"><Input type="date" value={edit.date} onChange={(e) => setEdit({ ...edit, date: e.target.value })} /></Field>
+          <Field label="Data"><DateInput value={edit.date} onChange={(iso) => setEdit({ ...edit, date: iso })} /></Field>
           {edit.kind === 'pesquisa' && <Field label="Aprovação ética (CEP/CAAE)" className="sm:col-span-2"><Input value={edit.ethicsApproval ?? ''} onChange={(e) => setEdit({ ...edit, ethicsApproval: e.target.value })} /></Field>}
           <Field label="Descrição / termo utilizado" className="sm:col-span-2"><TextArea value={edit.description ?? ''} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></Field>
         </div>}
@@ -290,7 +291,7 @@ function AnamnesisTab({ patientId }: { patientId: string }) {
   const [sel, setSel] = useState(assessments[0]?.id ?? '');
   const a = assessments.find((x) => x.id === sel);
   if (!assessments.length) return <Card><Empty title="Nenhuma anamnese registrada" text="A anamnese é preenchida dentro de uma avaliação." /></Card>;
-  const secs = a ? summarize(a, settings.a4).filter((s) => ['queixa', 'historico'].includes(s.key)) : [];
+  const secs = a ? summarize(a, settings.a4).filter((s) => ['queixa', 'historico', 'sintomas', 'perfil_canto'].includes(s.key)) : [];
   return (
     <Card>
       <CardHeader title="Anamnese" subtitle="Registros por avaliação" action={<Select value={sel} onChange={(e) => setSel(e.target.value)} options={assessments.map((x) => ({ value: x.id, label: `${fmtDate(x.date)} · ${ASSESSMENT_TYPE_LABEL[x.type]}` }))} />} />
@@ -351,9 +352,9 @@ function ProtocolsTab({ patientId }: { patientId: string }) {
                 <tr key={i}>
                   <td className="px-4 py-2 tabular-nums">{fmtDate(a.date)}</td>
                   <td className="px-4 py-2 font-medium">{meta?.acronym ?? e.protocolId}</td>
-                  <td className="px-4 py-2 text-xs">{e.moment ?? '—'}</td>
+                  <td className="px-4 py-2 text-xs">{e.moment ?? '-'}</td>
                   <td className="px-4 py-2 tabular-nums">{meta?.scoring === 'edtv' ? `Freq. ${fmtNum(r.frequency)} · Int. ${fmtNum(r.intensity)}` : fmtNum(r.total)}</td>
-                  <td className="px-4 py-2 text-xs">{Object.entries(r.domains).filter(([, v]) => v != null).map(([k, v]) => `${meta?.domains?.find((d) => d.key === k)?.label ?? k}: ${fmtNum(v)}`).join(' · ') || '—'}</td>
+                  <td className="px-4 py-2 text-xs">{Object.entries(r.domains).filter(([, v]) => v != null).map(([k, v]) => `${meta?.domains?.find((d) => d.key === k)?.label ?? k}: ${fmtNum(v)}`).join(' · ') || '-'}</td>
                   <td className="px-4 py-2 text-xs">{e.mode === "manual" ? "Escore manual" : `${r.answered}/${meta?.itemCount ?? "?"}`}{!r.complete && e.mode !== "manual" && <div className="text-pending">Incompleto: escore não calculado</div>}</td>
                 </tr>
               ))}
@@ -440,7 +441,7 @@ function SessionsTab({ patientId }: { patientId: string }) {
         <button className="btn-primary" onClick={async () => { await store.save('sessions', edit!); toast('Sessão salva.'); setEdit(null); }}>Salvar</button>
       </>}>
         {edit && <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Data"><Input type="date" value={edit.date} onChange={(e) => setEdit({ ...edit, date: e.target.value })} /></Field>
+          <Field label="Data"><DateInput value={edit.date} onChange={(iso) => setEdit({ ...edit, date: iso })} /></Field>
           <Field label="Duração (min)"><Input type="number" value={edit.durationMin ?? ''} onChange={(e) => setEdit({ ...edit, durationMin: Number(e.target.value) || undefined })} /></Field>
           {F('complaint', 'Queixa do dia')}{F('vocalCondition', 'Condição vocal observada')}{F('exercises', 'Exercícios realizados')}{F('response', 'Resposta do paciente')}
           {F('evolution', 'Evolução')}{F('guidance', 'Orientações')}{F('adherence', 'Adesão ao treino domiciliar', false)}{F('nextGoals', 'Próximos objetivos')}
@@ -491,7 +492,7 @@ function PlansTab({ patientId }: { patientId: string }) {
         {edit && <div className="grid gap-3 sm:grid-cols-2">
           {F('generalGoal', 'Objetivo geral')}{F('specificGoals', 'Objetivos específicos')}{F('strategies', 'Estratégias terapêuticas')}{F('techniques', 'Técnicas e exercícios')}
           <Field label="Frequência das sessões"><Input value={edit.sessionFrequency ?? ''} onChange={(e) => setEdit({ ...edit, sessionFrequency: e.target.value })} /></Field>
-          <Field label="Data prevista de reavaliação"><Input type="date" value={edit.reassessmentDate ?? ''} onChange={(e) => setEdit({ ...edit, reassessmentDate: e.target.value })} /></Field>
+          <Field label="Data prevista de reavaliação"><DateInput value={edit.reassessmentDate ?? ''} onChange={(iso) => setEdit({ ...edit, reassessmentDate: iso })} /></Field>
           {F('guidance', 'Orientações')}{F('homeExercises', 'Exercícios domiciliares')}{F('dischargeCriteria', 'Critérios de alta')}{F('prognosis', 'Prognóstico')}
           <Field label={`Metas (${edit.goals?.length ?? 0})`} className="sm:col-span-2">
             <div className="space-y-2">
@@ -582,7 +583,7 @@ function AuditTab({ patientId }: { patientId: string }) {
           <thead className="bg-surface2 text-left text-xs text-muted"><tr>{['Data e hora', 'Usuário', 'Ação', 'Entidade', 'Detalhe'].map((h) => <th key={h} className="px-4 py-2 font-medium">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-line">
             {rows.slice(0, 300).map((l) => (
-              <tr key={l.id}><td className="whitespace-nowrap px-4 py-2 tabular-nums">{fmtDateTime(l.at)}</td><td className="px-4 py-2">{l.userName ?? '—'}</td><td className="px-4 py-2"><Badge>{l.action}</Badge></td><td className="px-4 py-2 text-xs">{l.entity}</td><td className="px-4 py-2 text-xs text-muted">{l.detail ?? ''}</td></tr>
+              <tr key={l.id}><td className="whitespace-nowrap px-4 py-2 tabular-nums">{fmtDateTime(l.at)}</td><td className="px-4 py-2">{l.userName ?? '-'}</td><td className="px-4 py-2"><Badge>{l.action}</Badge></td><td className="px-4 py-2 text-xs">{l.entity}</td><td className="px-4 py-2 text-xs text-muted">{l.detail ?? ''}</td></tr>
             ))}
           </tbody>
         </table></div>

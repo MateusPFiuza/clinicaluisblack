@@ -40,7 +40,7 @@ export default function ProtocolsPage() {
   return (
     <div className="animate-in">
       <PageHeader title="Biblioteca de protocolos" subtitle="Metadados, referências e situação de verificação de cada instrumento." actions={admin && <button className="btn-primary" onClick={create}><Plus className="h-4 w-4" />Novo formulário</button>} />
-      <Notice tone="warn" title="Conferência documental pendente">As referências bibliográficas foram registradas pela equipe de desenvolvimento e precisam ser conferidas na fonte primária. Nenhum enunciado de instrumento protegido é reproduzido: as respostas são registradas por número de item a partir da ficha oficial.</Notice>
+      <Notice tone="warn" title="Conferência documental pendente">As referências bibliográficas foram registradas pela equipe de desenvolvimento e precisam ser conferidas na fonte primária. As perguntas de cada questionário ficam na ficha do instrumento, com a fonte de onde vieram.</Notice>
       <Card className="my-4 grid gap-2 p-3 sm:grid-cols-3">
         <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" /><Input className="pl-9" placeholder="Buscar por sigla ou nome" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <Select value={cat} onChange={(e) => setCat(e.target.value)} placeholder="Todas as categorias" options={PROTOCOL_CATEGORIES} />

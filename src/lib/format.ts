@@ -1,13 +1,13 @@
 /** Datas no formato DD/MM/AAAA. Datas são armazenadas em ISO (AAAA-MM-DD ou AAAA-MM-DDTHH:MM). */
 export function fmtDate(iso?: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!m) return iso;
   return `${m[3]}/${m[2]}/${m[1]}`;
 }
 
 export function fmtDateTime(iso?: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const p = (n: number) => String(n).padStart(2, '0');
@@ -58,7 +58,7 @@ export function initials(name: string) {
 }
 
 export function fmtNum(v: number | null | undefined, d = 2): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
+  if (v === null || v === undefined || !Number.isFinite(v)) return '-';
   return v.toLocaleString('pt-BR', { maximumFractionDigits: d });
 }
 
@@ -100,4 +100,20 @@ export function maskPhone(v: string): string {
 export function maskCpf(v: string): string {
   const d = v.replace(/\D/g, '').slice(0, 11);
   return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+}
+
+/** Máscara de data enquanto a pessoa digita: DD/MM/AAAA. */
+export function maskDate(v: string): string {
+  const d = v.replace(/\D/g, '').slice(0, 8);
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
+}
+
+/** DD/MM/AAAA para AAAA-MM-DD. Retorna null se incompleta ou inexistente (ex.: 31/02). */
+export function brToIso(v: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v);
+  if (!m) return null;
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(y, mo - 1, d);
+  if (y < 1900 || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return `${m[3]}-${m[2]}-${m[1]}`;
 }

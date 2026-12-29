@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { DateInput } from '@/components/DateInput';
 import { Download, FlaskConical, Plus, Trash2 } from 'lucide-react';
 import { store, useCollection, useCurrentUser, useStoreVersion } from '@/data/store';
 import { useSettings } from '@/data/hooks';
@@ -101,8 +102,8 @@ export default function ResearchPage() {
             <Field label="Idade máxima"><Input type="number" value={f.ageMax ?? ''} onChange={(e) => setF({ ageMax: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
             <Field label="Profissão contém"><Input value={f.profession ?? ''} onChange={(e) => setF({ profession: e.target.value })} /></Field>
             <Field label="Demanda vocal"><Select value={f.demand ?? ''} onChange={(e) => setF({ demand: e.target.value })} placeholder="Todas" options={Object.entries(DEMAND_LABEL).map(([value, label]) => ({ value, label }))} /></Field>
-            <Field label="Avaliações a partir de"><Input type="date" value={f.from ?? ''} onChange={(e) => setF({ from: e.target.value })} /></Field>
-            <Field label="Até"><Input type="date" value={f.to ?? ''} onChange={(e) => setF({ to: e.target.value })} /></Field>
+            <Field label="Avaliações a partir de"><DateInput value={f.from ?? ''} onChange={(iso) => setF({ from: iso })} /></Field>
+            <Field label="Até"><DateInput value={f.to ?? ''} onChange={(iso) => setF({ to: iso })} /></Field>
             <Field label="Instrumento (opcional)"><Select value={f.instrument ?? ''} onChange={(e) => setF({ instrument: e.target.value })} placeholder="Todas as métricas" options={PROTOCOLS.filter((p) => p.selfReport).map((p) => ({ value: p.id, label: p.acronym }))} /></Field>
             <Field label="Aprovação ética (CEP/CAAE)"><Input value={edit.ethicsApproval ?? ''} onChange={(e) => setEdit({ ...edit, ethicsApproval: e.target.value })} /></Field>
             <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={!!edit.requireConsent} onChange={(e) => setEdit({ ...edit, requireConsent: e.target.checked })} />Incluir somente pacientes com consentimento ativo para pesquisa (recomendado)</label>

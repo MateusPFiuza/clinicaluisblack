@@ -84,10 +84,10 @@ export default function EvolutionPage() {
                 {rows.map(({ k, i, c, v, methodDiff }) => (
                   <tr key={k.key}>
                     <td className="px-4 py-2"><div className="font-medium">{k.label}</div><div className="text-[11px] text-muted">{k.group}</div></td>
-                    <td className="px-4 py-2 tabular-nums">{i ? `${fmtNum(i.value)}${k.unit ? ` ${k.unit}` : ''}` : '—'}</td>
-                    <td className="px-4 py-2 tabular-nums">{c ? `${fmtNum(c.value)}${k.unit ? ` ${k.unit}` : ''}` : '—'}</td>
-                    <td className="px-4 py-2 tabular-nums">{v.abs != null ? (v.abs > 0 ? '+' : '') + fmtNum(v.abs) : '—'}</td>
-                    <td className="px-4 py-2 tabular-nums">{v.pct != null ? `${v.pct > 0 ? '+' : ''}${fmtNum(v.pct, 1)}%` : '—'}</td>
+                    <td className="px-4 py-2 tabular-nums">{i ? `${fmtNum(i.value)}${k.unit ? ` ${k.unit}` : ''}` : '-'}</td>
+                    <td className="px-4 py-2 tabular-nums">{c ? `${fmtNum(c.value)}${k.unit ? ` ${k.unit}` : ''}` : '-'}</td>
+                    <td className="px-4 py-2 tabular-nums">{v.abs != null ? (v.abs > 0 ? '+' : '') + fmtNum(v.abs) : '-'}</td>
+                    <td className="px-4 py-2 tabular-nums">{v.pct != null ? `${v.pct > 0 ? '+' : ''}${fmtNum(v.pct, 1)}%` : '-'}</td>
                     <td className="px-4 py-2 text-xs">{directionReading(k.direction, v.abs)}{methodDiff && <div className="mt-1 flex items-center gap-1 text-pending"><AlertTriangle className="h-3 w-3" />Métodos ou versões diferentes entre as avaliações. Interpretar com cautela.</div>}</td>
                   </tr>
                 ))}
@@ -146,7 +146,7 @@ function EvolutionPicker({ onPick }: { onPick: (id: string) => void }) {
       <CardHeader title="Pacientes prontos para comparação" subtitle="Com duas ou mais avaliações concluídas. Clique para abrir a evolução." icon={<LineIcon className="h-4 w-4" />} />
       <div className="grid gap-2 p-4 sm:grid-cols-2 xl:grid-cols-3">
         {list.map(({ p, n, first, last }) => (
-          <button key={p.id} onClick={() => onPick(p.id)} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition hover:border-gold/60 hover:shadow-card">
+          <button key={p.id} onClick={() => onPick(p.id)} className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition hover:border-gold/60 hover:shadow-card">
             <Avatar name={p.fullName} photo={p.photo} size={38} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{p.socialName || p.fullName}</div>

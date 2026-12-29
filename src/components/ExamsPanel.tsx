@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DateInput } from '@/components/DateInput';
 import { FileText, Paperclip, Plus, Trash2 } from 'lucide-react';
 import { store, useCollection } from '@/data/store';
 import type { FileRef, MedicalExam } from '@/domain/types';
@@ -75,7 +76,7 @@ function ExamForm({ exam, onClose }: { exam: Partial<MedicalExam>; onClose: () =
     </>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Tipo de exame"><Select value={e.type ?? ''} onChange={(x) => u('type', x.target.value)} options={EXAM_TYPES} /></Field>
-        <Field label="Data"><Input type="date" value={e.date ?? ''} onChange={(x) => u('date', x.target.value)} /></Field>
+        <Field label="Data"><DateInput value={e.date ?? ''} onChange={(iso) => u('date', iso)} /></Field>
         <Field label="Médico ou profissional responsável"><Input value={e.responsible ?? ''} onChange={(x) => u('responsible', x.target.value)} /></Field>
         <Field label="Instituição"><Input value={e.institution ?? ''} onChange={(x) => u('institution', x.target.value)} /></Field>
         <Field label="Laudo" className="sm:col-span-2"><TextArea value={e.report ?? ''} onChange={(x) => u('report', x.target.value)} /></Field>

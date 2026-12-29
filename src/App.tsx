@@ -24,6 +24,7 @@ const ReportEditor = lazy(() => import('./pages/ReportEditorPage'));
 const Agenda = lazy(() => import('./pages/AgendaPage'));
 const Research = lazy(() => import('./pages/ResearchPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const Respond = lazy(() => import('./pages/RespondPage'));
 const Profile = lazy(() => import('./pages/ProfilePage'));
 
 function Spinner() {
@@ -45,6 +46,12 @@ function Home() {
 }
 
 export function App() {
+  // página do paciente: não carrega sessão nem dados do sistema
+  if (window.location.pathname.replace(/\/$/, '') === '/responder') return <Suspense fallback={<Spinner />}><Respond /></Suspense>;
+  return <MainApp />;
+}
+
+function MainApp() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {

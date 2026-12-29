@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DateInput } from '@/components/DateInput';
 import type { Classification, Patient } from '@/domain/types';
 import { store, useCollection } from '@/data/store';
 import { fmtDate, todayISO } from '@/lib/format';
@@ -46,7 +47,7 @@ export function ClassificationDialog({ patient, open, onClose, assessmentId, ini
           <div className="mt-1 text-xs text-muted">Atual: {CLASSIFICATION_LABEL[patient.classification]}{patient.classificationDate ? ` desde ${fmtDate(patient.classificationDate)}` : ''}</div>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Data da classificação"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="Data da classificação"><DateInput value={date} onChange={(iso) => setDate(iso)} /></Field>
           <Field label="Avaliação de origem">
             <select className="input" value={origin} onChange={(e) => setOrigin(e.target.value)}>
               <option value="">Nenhuma</option>
